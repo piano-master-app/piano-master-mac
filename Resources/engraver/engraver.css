@@ -1,0 +1,12 @@
+@font-face { font-family: 'Leipzig'; src: url('Bravura.otf'); }
+:root { color-scheme: light; --accent: #2f6fde; --doubt: #d97a1e; --bad: #d64545; }
+html, body { margin: 0; background: #fff; user-select: none; -webkit-user-select: none; cursor: default; }
+#score { padding: 6px 0 40vh; }
+.sys { position: relative; }
+.sys svg { display: block; width: 100%; height: auto; }
+g.note, g.rest { cursor: pointer; }
+g.doubt, g.doubt * { fill: var(--doubt); color: var(--doubt); }
+g.playing, g.playing * { fill: #1f9d63; color: #1f9d63; }
+g.sel, g.sel * { fill: var(--accent) !important; color: var(--accent) !important; }
+.band { position: absolute; pointer-events: none; border-radius: 5px; background: rgba(214, 69, 69, .12); }
+.band.now { background: rgba(47, 111, 222, .08); }

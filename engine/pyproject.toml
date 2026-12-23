@@ -1,0 +1,27 @@
+[project]
+name = "pm-engine"
+version = "0.1.0"
+description = "Piano Master 桌面端的识谱引擎：去透字、homr 识谱、指法数字识别"
+requires-python = ">=3.12"
+dependencies = [
+    "homr==1.0.0",
+    "numpy",
+    "onnxruntime",
+    "opencv-python-headless",
+]
+
+[project.optional-dependencies]
+dev = ["pytest", "pillow", "fonttools", "verovio", "resvg-py"]
+
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["pm_engine"]
+
+[tool.setuptools.package-data]
+pm_engine = ["*.npz"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

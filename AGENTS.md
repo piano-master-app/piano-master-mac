@@ -1,0 +1,42 @@
+# AGENTS.md — Piano Master（macOS）
+
+钢琴学习应用 Piano Master 的桌面端。安卓端在 `/Users/xvan/Project/08_Android/piano-master`。
+定位（2026-12-23 用户定）：平板应用的**完整桌面版**，并与平板用 Bonjour 配对同步、替平板识谱。
+
+现状：已完成“照片 → 曲谱”的识别与核对。配对同步、完整练习功能还没有做。
+
+纯 AppKit，xcodegen 管理工程（`PianoMaster.xcodeproj` 由 `project.yml` 生成，不要手改），macOS 14+，Swift 5 语言模式，没有第三方 Swift 包。
+
+## 构建 / 测试 / 运行
+
+```sh
+scripts/build.sh                    # Debug。识谱用 engine/.venv，不复制引擎
+scripts/test.sh                     # 曲谱逻辑（Swift）与引擎（Python）的单元测试，并行
+scripts/selftest.sh 照片 [目录]      # 走完整流程并截图；窗口在最底层，不抢焦点
+scripts/build-engine.sh             # 组装可分发的引擎到 build/engine（约 400 MB）
+CONFIG=Release scripts/build.sh     # 正式版，引擎装进程序包
+```
+
+引擎开发环境：`cd engine && $(pyenv prefix)/bin/python -m venv .venv && uv pip install --python .venv/bin/python -e ".[dev]"`，
+模型放 `engine/models`（来源见 `engine/README.md`）。这台机器 pyenv 的 3.13.11 缺 ssl 模块，pip 不能联网，所以用 uv 装包。
+
+## 结构
+
+```
+Sources/ScoreKit/   纯逻辑，不许 import 界面框架：曲谱读写与修改、.mxl 包、透视几何、核对清单、试听事件
+Sources/App/        界面：ScoreDocument（NSDocument）、照片画布、曲谱网页、检查器、引擎进程、系统文字识别
+Resources/engraver/ Verovio 排版页面
+engine/pm_engine/   识谱引擎（Python），见 engine/README.md
+engine/synth/       随机练习曲生成器（答案 + 仿真照片）    engine/eval/  评测脚本与标准答案
+```
+
+## 要点
+
+- **文件格式就是与平板交换的 `.mxl`**（`docs/score-format.md`，与安卓仓库里的那份保持一致）。只登记为 Alternate，不抢 MuseScore 的默认打开方式。
+- **MusicXML 文档本身就是数据**：`Score` 直接改 DOM，没动过的内容原样保留。子元素次序有规定，插入一律用 `place` / `put`。
+- 改一只手的时值后要同步改后面的 `<backup>`（`shiftBackup`），否则另一只手会错位。
+- **所有修改都走 `ScoreDocument.edit`**，由它登记撤销。撤销管理器关掉了按事件合并（`groupsByEvent = false`），
+  因为识别完成不在事件里，否则会和下一次修改并成一步，撤销一次就把整个识别结果撤掉。
+- 引擎是常驻子进程，标准输入输出逐行 JSON。接收必须走主队列：结果分几块到达，用 `Task` 会乱序。
+- 命令行参数里不要直接写文件路径，AppKit 会当成要打开的文档并弹窗；用 `-名称 值` 的写法。
+- 音符位置（`positions`）存的是**原照片**上的比例坐标；引擎给的是拉正后图上的，经 `Quad` 换算。

@@ -1,0 +1,132 @@
+name: PianoMaster
+options:
+  bundleIdPrefix: tech.xvanturing
+  deploymentTarget:
+    macOS: "14.0"
+  createIntermediateGroups: true
+  groupSortPosition: top
+
+settings:
+  base:
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "5.0"
+    MACOSX_DEPLOYMENT_TARGET: "14.0"
+    ENABLE_HARDENED_RUNTIME: YES
+    DEVELOPMENT_TEAM: T8F5T6HKG8
+    DEAD_CODE_STRIPPING: YES
+    GENERATE_INFOPLIST_FILE: NO
+    SWIFT_STRICT_CONCURRENCY: minimal
+    # 本地开发用 ad-hoc 签名；要发给别人时再换 Developer ID（见 AGENTS.md）
+    CODE_SIGN_STYLE: Manual
+    CODE_SIGN_IDENTITY: "-"
+
+targets:
+  # 纯逻辑：曲谱读写与修改、交换格式、几何、检查。不许引用界面框架
+  # 静态链接：直接编进主程序，不必单独签名，也不存在运行时找不到的问题
+  ScoreKit:
+    type: framework.static
+    platform: macOS
+    sources: [Sources/ScoreKit]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: tech.xvanturing.PianoMasterMac.ScoreKit
+        GENERATE_INFOPLIST_FILE: YES
+        DEFINES_MODULE: YES
+
+  PianoMaster:
+    type: application
+    platform: macOS
+    sources:
+      - path: Sources/App
+        excludes: [Info.plist]
+      - path: Resources/engraver
+        type: folder
+        buildPhase: resources
+    dependencies:
+      - target: ScoreKit
+        embed: false
+    settings:
+      base:
+        PRODUCT_NAME: PianoMaster
+        PRODUCT_BUNDLE_IDENTIFIER: tech.xvanturing.PianoMasterMac
+        INFOPLIST_FILE: Sources/App/Info.plist
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+      configs:
+        # Debug 直接用仓库里的 Python 环境，不必每次编译都复制几百 MB
+        Debug:
+          PM_ENGINE_DEV: $(SRCROOT)/engine
+        Release:
+          PM_ENGINE_DEV: ""
+    postBuildScripts:
+      - name: 放入识谱引擎（仅 Release）
+        basedOnDependencyAnalysis: false
+        script: |
+          [ "$CONFIGURATION" = Release ] || exit 0
+          [ -x "$SRCROOT/build/engine/python/bin/python3" ] || { echo "error: 先运行 scripts/build-engine.sh"; exit 1; }
+          mkdir -p "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/engine"
+          rsync -a --delete "$SRCROOT/build/engine/" "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/engine/"
+    info:
+      path: Sources/App/Info.plist
+      properties:
+        CFBundleName: Piano Master
+        CFBundleDisplayName: Piano Master
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        CFBundlePackageType: APPL
+        CFBundleDevelopmentRegion: zh-Hans
+        LSMinimumSystemVersion: "14.0"
+        LSApplicationCategoryType: public.app-category.music
+        NSPrincipalClass: NSApplication
+        PMEngineDev: "$(PM_ENGINE_DEV)"
+        CFBundleDocumentTypes:
+          # .mxl 也是 MuseScore 等软件的格式，只登记为备选，不抢默认打开方式
+          - CFBundleTypeName: 压缩的 MusicXML 曲谱
+            CFBundleTypeRole: Editor
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [com.recordare.musicxml.compressed]
+            NSDocumentClass: $(PRODUCT_MODULE_NAME).ScoreDocument
+          - CFBundleTypeName: MusicXML 曲谱
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [com.recordare.musicxml.uncompressed]
+            NSDocumentClass: $(PRODUCT_MODULE_NAME).ScoreDocument
+        UTImportedTypeDeclarations:
+          - UTTypeIdentifier: com.recordare.musicxml.compressed
+            UTTypeDescription: 压缩的 MusicXML 曲谱
+            UTTypeConformsTo: [public.data, public.content]
+            UTTypeTagSpecification:
+              public.filename-extension: [mxl]
+          - UTTypeIdentifier: com.recordare.musicxml.uncompressed
+            UTTypeDescription: MusicXML 曲谱
+            UTTypeConformsTo: [public.xml]
+            UTTypeTagSpecification:
+              public.filename-extension: [musicxml]
+
+  ScoreKitTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources: [Tests/ScoreKitTests]
+    dependencies:
+      - target: ScoreKit
+        embed: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: tech.xvanturing.PianoMasterMac.ScoreKitTests
+        GENERATE_INFOPLIST_FILE: YES
+
+schemes:
+  PianoMaster:
+    build:
+      targets:
+        PianoMaster: all
+        ScoreKitTests: [test]
+    test:
+      targets: [ScoreKitTests]
+  ScoreKit:
+    build:
+      targets:
+        ScoreKit: all
+        ScoreKitTests: [test]
+    test:
+      targets: [ScoreKitTests]
