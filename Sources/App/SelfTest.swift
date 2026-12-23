@@ -16,12 +16,13 @@ enum SelfTest {
         return (URL(fileURLWithPath: a), URL(fileURLWithPath: b))
     }
 
-    nonisolated static var isOn: Bool { ["selftest", "syncserve", "libtest", "practicetest", "coursetest", "handtest"].contains { UserDefaults.standard.string(forKey: $0) != nil } }
+    nonisolated static var isOn: Bool { ["selftest", "syncserve", "libtest", "practicetest", "coursetest", "handtest", "scantest"].contains { UserDefaults.standard.string(forKey: $0) != nil } }
 
     static func start() {
         if let a = arguments { Task { await run(photo: a.photo, out: a.out) } }
         else if let out = UserDefaults.standard.string(forKey: "libtest") { Task { await library(URL(fileURLWithPath: out)) } }
         else if let out = UserDefaults.standard.string(forKey: "practicetest") { Task { await practice(URL(fileURLWithPath: out)) } }
+        else if let out = UserDefaults.standard.string(forKey: "scantest") { Task { await scan(URL(fileURLWithPath: out)) } }
         else if let out = UserDefaults.standard.string(forKey: "coursetest") { Task { await courses(URL(fileURLWithPath: out)) } }
         else if let out = UserDefaults.standard.string(forKey: "handtest") { Task { await hands(URL(fileURLWithPath: out)) } }
         else if let port = UserDefaults.standard.string(forKey: "syncserve").flatMap(UInt16.init) { serve(port) }
@@ -108,6 +109,23 @@ enum SelfTest {
         }
         if let p = try? await Library.load("ode") { player.show(FreePracticeView(p)); await wait(2); capture(player.window!, out.appendingPathComponent("自由练习.png")) }
         player.close(); store.flush(); exit(0)
+    }
+
+    /// `-scantest 输出目录 -scanFile 文件 -storeDir 目录`：把 PDF 或照片交给曲库的导入，识别全部页，看有没有进曲库。
+    static func scan(_ out: URL) async {
+        try? FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
+        let main = MainWindowController.shared, before = Set(Store.shared.entries.map(\.id)); Store.shared.prefs.onboarded = true; main.showWindow(nil); main.show(.library)
+        main.importFiles([URL(fileURLWithPath: UserDefaults.standard.string(forKey: "scanFile") ?? "")])
+        for _ in 0..<100 where (NSDocumentController.shared.documents.first as? ScoreDocument)?.package.pages.isEmpty != false { await wait(0.1) }
+        guard let doc = NSDocumentController.shared.documents.first as? ScoreDocument, let w = doc.windowControllers.first?.window else { say("没有打开识谱窗口"); exit(1) }
+        await wait(1); say("放入 \(doc.package.pages.count) 页"); capture(w, out.appendingPathComponent("1-放入.png"))
+        doc.recognize(all: true); var last = -1; let t = Date()
+        while let k = doc.working { if k.page != last { last = k.page; say(String(format: "  %.0f 秒 第 %d 页", Date().timeIntervalSince(t), k.page + 1)) }; await wait(0.2) }
+        await wait(1.5); doc.page = 0; await wait(1); capture(w, out.appendingPathComponent("2-识别.png"))
+        say("识别了 \(doc.package.pages.filter(\.recognized).count) 页，小节 \(doc.score?.measures.count ?? 0)，音 \(doc.score?.notes.count ?? 0)，要核对 \(doc.issues.count) 处，曲名“\(doc.score?.title ?? "")”")
+        for i in doc.issues.prefix(20) { say("  核对：\(i.text)") }
+        if let u = doc.fileURL { try? FileManager.default.removeItem(at: out.appendingPathComponent("识别结果.mxl")); try? FileManager.default.copyItem(at: u, to: out.appendingPathComponent("识别结果.mxl")) }
+        say("进了曲库 \(Store.shared.entries.filter { !before.contains($0.id) }.map { Library.title($0.id) ?? $0.id })"); Store.shared.flush(); exit(0)
     }
 
     /// `-coursetest 输出目录 -storeDir 目录`：做课包、写讲解、排序、保存、上课、导出、删除、再导入。

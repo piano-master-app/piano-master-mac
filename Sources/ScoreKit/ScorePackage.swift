@@ -26,7 +26,7 @@ public struct ScorePackage {
 
     /// 识别时觉得可疑、需要人看一眼的地方。
     public struct Doubt: Equatable {
-        public enum Kind: String { case noHead, pitch, missed, finger }
+        public enum Kind: String { case noHead, pitch, missed, finger, rhythm }
         public var kind: Kind
         public var note: String?
         public var spot: Spot?

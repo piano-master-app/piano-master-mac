@@ -120,6 +120,15 @@ final class ScoreWindowController: NSWindowController, NSToolbarDelegate, NSMenu
 
     // MARK: 菜单
 
+    /// 识别这些照片和 PDF：每份 PDF 单独一份曲谱，照片合成一份。
+    static func scan(_ urls: [URL]) {
+        let books = urls.filter { $0.pathExtension.lowercased() == "pdf" }, photos = urls.filter { !books.contains($0) }
+        for group in books.map({ [$0] }) + (photos.isEmpty ? [] : [photos]) {
+            guard let doc = try? NSDocumentController.shared.openUntitledDocumentAndDisplay(true) as? ScoreDocument else { NSSound.beep(); return }
+            (doc.windowControllers.first as? ScoreWindowController)?.photo.add(group)
+        }
+    }
+
     @objc func addPhotos(_ s: Any?) { photo.choose() }
     @objc func paste(_ s: Any?) { if !photo.paste() { NSSound.beep() } }
     @objc func recognizePage(_ s: Any?) { if doc.isFraming { doc.recognize() } else { doc.reframe() } }

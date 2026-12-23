@@ -170,6 +170,30 @@ final class ScoreKitTests: XCTestCase {
         XCTAssertFalse(Quad([CGPoint(x: 0, y: 0), CGPoint(x: 0.2, y: 0.9), CGPoint(x: 1, y: 1), CGPoint(x: 0, y: 1)]).isUsable)
     }
 
+    /// 引擎直接读 PDF 的结果：没有谱的页是空的；节奏有歧义的小节要列进核对清单。
+    func testPDFReading() throws {
+        let xml = Self.xml.replacingOccurrences(of: "\n", with: "")
+        let json: [String: Any] = ["title": "曲名", "composer": "", "pages": [NSNull(), ["xml": xml, "notes": [["id": "a", "at": [0.2, 0.3], "finger": NSNull()], ["id": "b", "at": [0.4, 0.3]]], "doubts": [["kind": "rhythm", "note": 1]], "staffs": []]]]
+        let r = try JSONDecoder().decode(PDFReading.self, from: JSONSerialization.data(withJSONObject: json))
+        XCTAssertNil(r.pages[0])
+        let page = try RecognizedPage(XCTUnwrap(r.pages[1]), texts: [], quad: .full, page: 1)
+        XCTAssertEqual(page.positions["b"], CGPoint(x: 0.4, y: 0.3))
+        XCTAssertEqual(page.score.issues(doubts: page.doubts).map(\.text), ["第 1 小节：原谱上的节奏有歧义，请对照看一眼"])
+    }
+
+    /// 符杠跨两行谱时，一个声部的音分写在两行上，不能算哪只手少了拍子。
+    func testVoiceAcrossStaves() throws {
+        let note = { (d: Int, v: Int, s: Int) in "<note><pitch><step>C</step><octave>4</octave></pitch><duration>\(d)</duration><voice>\(v)</voice><type>quarter</type><staff>\(s)</staff></note>" }
+        let s = try Score(xml: Data("""
+            <score-partwise version="4.0"><part-list><score-part id="P1"><part-name>Piano</part-name></score-part></part-list><part id="P1">
+            <measure number="1"><attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time><staves>2</staves></attributes>
+            \(note(2, 1, 1))\(note(1, 1, 2))\(note(1, 1, 1))<backup><duration>4</duration></backup>\(note(2, 5, 2))</measure>
+            </part></score-partwise>
+            """.utf8))
+        XCTAssertEqual(s.measures[0].actual, [1: 4, 2: 4])
+        XCTAssertTrue(s.issues(doubts: []).isEmpty)
+    }
+
     func testPackageRoundTrip() throws {
         var p = ScorePackage()
         p.score = try make().data(); p.title = "第 36 条"; p.sourceName = "IMG_1.jpg"

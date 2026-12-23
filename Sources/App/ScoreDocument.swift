@@ -17,6 +17,8 @@ final class ScoreDocument: NSDocument {
     var page = 0 { didSet { if page != oldValue { notify(.pages) } } }
     /// 已识别的页临时回到框选状态。
     private(set) var reframing: Set<String> = []
+    /// 从 PDF 来的页，可以不经图像识别直接读。只在打开期间有效；转过方向的页不再算。
+    private var origins: [String: PhotoTools.PDFPart] = [:]
     private var task: Task<Void, Never>?
     private var observers: [(Change) -> Void] = []
     let player = Player()
@@ -194,25 +196,45 @@ final class ScoreDocument: NSDocument {
     func add(_ photos: [PhotoTools.Photo]) {
         guard !photos.isEmpty else { return }
         let before = snapshot(), first = package.pages.count
+        var parts: [(String, CGImage)] = []
         for p in photos {
             var i = package.pages.count + 1
             while package.files["pianomaster/pages/\(i).jpg"] != nil { i += 1 }
             let file = "pianomaster/pages/\(i).jpg"
             package.files[file] = p.data; images[file] = p.image
             package.pages.append(.init(file: file, width: p.image.width, height: p.image.height))
-            let image = p.image
-            Task.detached(priority: .userInitiated) {
-                let quad = PhotoTools.findPaper(image)
-                await MainActor.run {
-                    guard quad != .full, let k = self.package.pages.firstIndex(where: { $0.file == file }), self.package.pages[k].quad == .full, !self.package.pages[k].recognized else { return }
-                    self.package.pages[k].quad = quad; self.notify(.pages)
-                }
-            }
+            if let o = p.origin { origins[file] = o; parts.append((file, p.image)) } else { findPaper(file, p.image) }
         }
         if package.sourceName.isEmpty { package.sourceName = photos[0].name; package.sourceKind = "photo" }
         register("添加照片", before)
         page = first
         notify(.pages)
+        if !parts.isEmpty { readDirectly(parts) }
+    }
+
+    private func findPaper(_ file: String, _ image: CGImage) {
+        Task.detached(priority: .userInitiated) {
+            let quad = PhotoTools.findPaper(image)
+            await MainActor.run {
+                guard quad != .full, let k = self.package.pages.firstIndex(where: { $0.file == file }), self.package.pages[k].quad == .full, !self.package.pages[k].recognized else { return }
+                self.package.pages[k].quad = quad; self.notify(.pages)
+            }
+        }
+    }
+
+    /// 制谱软件导出的 PDF 不必框选，放进来就直接读完；扫描件照旧由用户框好再识别。
+    private func readDirectly(_ parts: [(file: String, image: CGImage)]) {
+        Task { @MainActor in
+            var ready: [String] = []
+            for (file, image) in parts {
+                guard let o = origins[file] else { continue }
+                if await o.file.read() != nil { ready.append(file) } else { findPaper(file, image) }
+            }
+            while working != nil { try? await Task.sleep(for: .milliseconds(200)) }
+            // 等待的时候用户可能已经识别、移除或另外框选了
+            let targets = package.pages.indices.filter { ready.contains(package.pages[$0].file) && !package.pages[$0].recognized && package.pages[$0].quad == .full && origins[package.pages[$0].file] != nil }
+            if !targets.isEmpty { recognize(targets) }
+        }
     }
 
     var isFraming: Bool { package.pages.indices.contains(page) && (!package.pages[page].recognized || reframing.contains(package.pages[page].file)) }
@@ -234,6 +256,7 @@ final class ScoreDocument: NSDocument {
         let file = package.pages[page].file
         guard let image = images[file], let turned = PhotoTools.turn(image), let photo = PhotoTools.encode(turned, name: "") else { return }
         let before = snapshot()
+        origins[file] = nil
         images[file] = photo.image; package.files[file] = photo.data
         package.pages[page].width = photo.image.width; package.pages[page].height = photo.image.height
         // 四个角跟着转：(x, y) → (1 − y, x)，左下角成为新的左上角
@@ -290,9 +313,12 @@ final class ScoreDocument: NSDocument {
 
     /// 识别当前页；`all` 为真时把还没识别的页按顺序都识别完。
     func recognize(all: Bool = false) {
-        guard working == nil, !package.pages.isEmpty else { return }
-        let targets = all ? package.pages.indices.filter { !package.pages[$0].recognized } : [page]
-        guard let first = targets.first else { return }
+        guard !package.pages.isEmpty else { return }
+        recognize(all ? package.pages.indices.filter { !package.pages[$0].recognized } : [page])
+    }
+
+    private func recognize(_ targets: [Int]) {
+        guard working == nil, let first = targets.first else { return }
         player.stop()
         working = (first, "", 0); notify(.progress)
         task = Task { @MainActor in
@@ -304,7 +330,9 @@ final class ScoreDocument: NSDocument {
                     return
                 }
             }
-            working = nil; notify(.progress)
+            working = nil
+            if targets.count > 1 { page = first }
+            notify(.progress)
             if fileURL == nil, score != nil { Store.shared.adopt(self) }
         }
     }
@@ -334,6 +362,19 @@ final class ScoreDocument: NSDocument {
         let info = package.pages[i]
         guard let image = images[info.file] else { return }
         let quad = info.quad
+        if quad == .full, let o = origins[info.file], let all = await o.file.read(progress: { [weak self] stage, value in
+            guard let self, self.working != nil else { return }
+            self.working = (i, stage, value); self.notify(.progress)
+        }), all.pages.indices.contains(o.page) {
+            try Task.checkCancellation()
+            if let raw = all.pages[o.page] { put(try RecognizedPage(raw, texts: [], quad: .full, page: i), page: i) } else {
+                // 封面、说明这类没有谱的页
+                let before = snapshot()
+                package.pages[i].recognized = true; reframing.remove(info.file)
+                register("识别", before); notify(.pages)
+            }
+            return
+        }
         let (url, texts) = try await Task.detached(priority: .userInitiated) {
             guard let flat = PhotoTools.flatten(image, quad) else { throw Engine.Failure.failed("框选的范围无法拉正") }
             return (try PhotoTools.writePNG(flat), PhotoTools.readText(flat))
@@ -346,7 +387,11 @@ final class ScoreDocument: NSDocument {
         try Task.checkCancellation()
         let result = try RecognizedPage(raw, texts: texts, quad: quad, page: i)
         guard !result.score.notes.isEmpty else { throw Engine.Failure.notAScore }
+        put(result, page: i)
+    }
 
+    /// 把一页的结果并进曲谱。
+    private func put(_ result: RecognizedPage, page i: Int) {
         let before = snapshot()
         let old = measures(ofPage: i)
         // 替换这一页原来的小节；没有的话接在前面各页之后
@@ -369,7 +414,7 @@ final class ScoreDocument: NSDocument {
         package.doubts += result.doubts.map { d in var d = d; d.note = d.note.map { renamed[$0] ?? $0 }; return d }
         if score?.title.isEmpty == true, let t = result.title { score?.title = t }
         package.pages[i].recognized = true; package.pages[i].reviewed = false
-        reframing.remove(info.file)
+        reframing.remove(package.pages[i].file)
         selection = nil; measure = nil; focused = nil
         register("识别", before)
         refreshIssues(); notify(.pages); notify(.score)

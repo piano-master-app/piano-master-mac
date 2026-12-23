@@ -17,15 +17,18 @@ scripts/synctest.sh [照片]           # 与安卓端真正对接：配对、同
 scripts/practicetest.sh 输出目录      # 各页面截图，并用虚拟琴从等待弹到跟拍，检查成绩和进度
 scripts/libtest.sh 数据目录 输出目录 [曲谱目录]  # 曲库和平板窗口的截图与修改、删除检查；给了曲谱目录就逐份导入（只读）
 scripts/coursetest.sh 输出目录        # 做课包、写讲解、排序、上课、导出、删除、再导入
+scripts/scantest.sh 文件 [输出目录]    # 从曲库导入 PDF 或照片，识别全部页，看有没有进曲库
 scripts/handtest.sh 输出目录          # 手势演示各个角度的截图和流畅度
 scripts/setup-engine.sh             # 装好开发用的识谱引擎（会调用 get-models.sh 下载模型）
 scripts/build-engine.sh             # 组装可分发的引擎到 build/engine（约 400 MB）
 CONFIG=Release scripts/build.sh     # 正式版，引擎装进程序包
+scripts/release.sh                  # 做签名并公证过的安装包，不上传；试过以后再加 --publish 说明.md 发布
 ```
 
 引擎开发环境：`scripts/setup-engine.sh` 一次装好（Python 环境、依赖、模型），见 `engine/README.md`。
 
 两端对接和核对课包的脚本要用到安卓仓库：在根目录建 `local.env`（不进仓库），写一行 `ANDROID_REPO=<安卓仓库路径>`；不写就找隔壁的 `../piano-master`。
+发布安装包还要写 `SIGN_TEAM`（开发者团队编号）和 `NOTARY_PROFILE`（公证登录的名字）。
 
 ## 结构
 
@@ -40,7 +43,7 @@ Resources/engraver/ Verovio 排版页面。`practice.js` / `practice.css` 与安
 Resources/content/  课程和内置曲目，由安卓工程导出，不要手改，见 docs/practice-content.md
 Resources/piano/    钢琴采样，与安卓端相同
 Resources/hand/     手势演示的手和琴键模型（tools/hand/bake.py 生成），与安卓端相同
-engine/pm_engine/   识谱引擎（Python），见 engine/README.md
+engine/pm_engine/   识谱引擎（Python）：直接读 PDF（vector / marks / pdf）和图像识别（recognize 等），见 engine/README.md
 engine/synth/       随机练习曲生成器（答案 + 仿真照片）    engine/eval/  评测脚本与标准答案
 ```
 
@@ -65,6 +68,7 @@ engine/synth/       随机练习曲生成器（答案 + 仿真照片）    engin
 - 改一只手的时值后要同步改后面的 `<backup>`（`shiftBackup`），否则另一只手会错位。
 - **所有修改都走 `ScoreDocument.edit`**，由它登记撤销。撤销管理器关掉了按事件合并（`groupsByEvent = false`），
   因为识别完成不在事件里，否则会和下一次修改并成一步，撤销一次就把整个识别结果撤掉。
+- **PDF 先直接读**（`Engine.read(pdf:)`），读不了才走图像识别。改 `vector.py`、`marks.py` 后用 `engine/eval/pdf_check.py` 对一批谱复查，不要只看手头那一份。测试样本在 `engine/tests/pdf`，只放自己做的谱，不放用户的或有版权的。
 - 引擎是常驻子进程，标准输入输出逐行 JSON。接收必须走主队列：结果分几块到达，用 `Task` 会乱序。
 - 命令行参数里不要直接写文件路径，AppKit 会当成要打开的文档并弹窗；用 `-名称 值` 的写法。
 - 音符位置（`positions`）存的是**原照片**上的比例坐标；引擎给的是拉正后图上的，经 `Quad` 换算。

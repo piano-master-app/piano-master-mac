@@ -9,6 +9,7 @@ dependencies = [
     "numpy",
     "onnxruntime",
     "opencv-python-headless",
+    "pypdfium2",
 ]
 
 [project.optional-dependencies]

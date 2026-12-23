@@ -1,4 +1,5 @@
 import AppKit
+import PDFKit
 import ScoreKit
 
 /// 左边一栏：多张照片时的缩略图条、照片画布、底部操作。
@@ -68,7 +69,10 @@ final class PhotoPane: NSView {
         let sorted = urls.sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending }
         Task { [doc] in
             let photos = await Task.detached(priority: .userInitiated) { sorted.flatMap(PhotoTools.load) }.value
-            if photos.isEmpty { NSSound.beep() } else { doc.add(photos) }
+            if !photos.isEmpty { doc.add(photos) }
+            var notes = sorted.filter { u in !photos.contains { $0.name == u.lastPathComponent } }.map { "“\($0.lastPathComponent)”打不开，可能已损坏或加了密码。" }
+            notes += sorted.filter { $0.pathExtension.lowercased() == "pdf" && PDFDocument(url: $0).map { $0.pageCount > PhotoTools.maxPages } == true }.map { "“\($0.lastPathComponent)”太长，只放入了前 \(PhotoTools.maxPages) 页。" }
+            if !notes.isEmpty, let window { let a = NSAlert(); a.messageText = photos.isEmpty ? "没能放入照片" : "有的内容没有放入"; a.informativeText = notes.joined(separator: "\n"); a.beginSheetModal(for: window, completionHandler: nil) }
         }
     }
 
@@ -81,7 +85,7 @@ final class PhotoPane: NSView {
         return false
     }
 
-    static let stages = ["prepare": "正在拉正照片…", "clean": "正在去掉背面透字…", "staffs": "正在找五线谱…", "notes": "正在读音符…", "details": "正在读指法…", "done": "整理结果…"]
+    static let stages = ["prepare": "正在拉正照片…", "clean": "正在去掉背面透字…", "staffs": "正在找五线谱…", "notes": "正在读音符…", "details": "正在读指法…", "marks": "正在读指法和记号…", "done": "整理结果…"]
 
     func refresh() {
         let pages = doc.package.pages
@@ -117,7 +121,7 @@ final class PhotoPane: NSView {
         for b in [auto, turn] { b.isHidden = !framing || busy }
         again.isHidden = framing || busy
         primary.isHidden = !framing || busy
-        all.isHidden = !framing || busy || left < 2
+        all.isHidden = !framing || busy || left < 2; all.title = "识别全部 \(left) 页"
         cancel.isHidden = !(busy || (framing && info?.recognized == true))
         if let w = doc.working {
             message.stringValue = (doc.package.pages.count > 1 ? "第 \(w.page + 1) 页 · " : "") + (Self.stages[w.stage] ?? "正在准备…")

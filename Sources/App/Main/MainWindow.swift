@@ -66,8 +66,11 @@ final class MainWindowController: NSWindowController, NSToolbarDelegate, NSTable
         window?.toolbar?.validateVisibleItems()
     }
 
-    /// 导入曲谱或课包，导入后打开它。
-    func importFiles(_ urls: [URL]) {
+    /// 导入曲谱或课包，导入后打开它。照片和 PDF 交给识谱窗口。
+    func importFiles(_ files: [URL]) {
+        let photos = files.filter(PhotoTools.accepts), urls = files.filter { !photos.contains($0) }
+        if !photos.isEmpty { ScoreWindowController.scan(photos) }
+        guard !urls.isEmpty else { return }
         var failed: [String] = [], last: String?, course: String?
         for u in urls {
             do { let id = try Store.shared.importFile(u); if Store.shared.state.items[id]?.ext == CoursePack.fileExtension { course = id } else { last = id } } catch { failed.append("\(u.lastPathComponent)：\(error.localizedDescription)") }

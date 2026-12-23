@@ -7,12 +7,13 @@ final class Engine {
     static let shared = Engine()
 
     enum Failure: LocalizedError {
-        case missing, stopped, notAScore, failed(String)
+        case missing, stopped, notAScore, notExact, failed(String)
         var errorDescription: String? {
             switch self {
             case .missing: "找不到识谱引擎，请重新安装 Piano Master"
             case .stopped: "识谱引擎意外退出，请再试一次"
             case .notAScore: "这张照片里没有找到五线谱。检查框选的范围和照片方向，再试一次"
+            case .notExact: "这份 PDF 不能直接读"
             case .failed(let m): "识别失败：\(m)"
             }
         }
@@ -20,7 +21,7 @@ final class Engine {
 
     private struct Job {
         let progress: (String, Double) -> Void
-        let finish: (Result<Recognition, Error>) -> Void
+        let finish: (Result<Message, Error>) -> Void
     }
 
     private struct Message: Decodable {
@@ -31,6 +32,7 @@ final class Engine {
         var code: String?
         var message: String?
         var result: Recognition?
+        var reading: PDFReading?
     }
 
     private var process: Process?
@@ -41,13 +43,23 @@ final class Engine {
     private(set) var log = Data()  // 引擎的错误输出，出错时供排查
 
     func recognize(_ image: URL, progress: @escaping (String, Double) -> Void) async throws -> Recognition {
+        guard let r = try await ask(["image": image.path], progress).result else { throw Failure.failed("结果不完整") }
+        return r
+    }
+
+    /// 直接读制谱软件导出的 PDF。扫描件之类不能直接读的返回 nil。
+    func read(pdf: URL, progress: @escaping (String, Double) -> Void) async throws -> PDFReading? {
+        do { return try await ask(["pdf": pdf.path], progress).reading } catch Failure.notExact { return nil }
+    }
+
+    private func ask(_ request: [String: Any], _ progress: @escaping (String, Double) -> Void) async throws -> Message {
         try start()
         next += 1
         let id = next
         return try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { c in
                 jobs[id] = Job(progress: progress) { c.resume(with: $0) }
-                let line = try! JSONSerialization.data(withJSONObject: ["id": id, "image": image.path])
+                let line = try! JSONSerialization.data(withJSONObject: request.merging(["id": id]) { $1 })
                 input?.write(line + Data([10]))
             }
         } onCancel: {
@@ -113,10 +125,10 @@ final class Engine {
             case "progress": job.progress(m.stage ?? "", m.value ?? 0)
             case "result":
                 jobs[id] = nil
-                job.finish(m.result.map { .success($0) } ?? .failure(Failure.failed("结果不完整")))
+                job.finish(.success(m))
             default:
                 jobs[id] = nil
-                job.finish(.failure(m.code == "notAScore" ? Failure.notAScore : Failure.failed(m.message ?? "未知原因")))
+                job.finish(.failure(m.code == "notAScore" ? Failure.notAScore : m.code == "notExact" ? Failure.notExact : Failure.failed(m.message ?? "未知原因")))
             }
         }
     }

@@ -102,7 +102,7 @@ public final class Score {
         for part in parts {
             var divisions = 24.0, fifths = 0, beats = 4, beatType = 4
             for (index, bar) in part.elements(forName: "measure").enumerated() {
-                var now = 0.0, last = 0.0, reach: [Int: Double] = [:], begins = false, ends = false
+                var now = 0.0, last = 0.0, reach: [Int: Double] = [:], rows: [String: Set<Int>] = [:], begins = false, ends = false
                 for e in bar.parts {
                     switch e.name {
                     case "attributes":
@@ -133,9 +133,12 @@ public final class Score {
                                           finger: finger, tiedToNext: ties.contains("start"), tiedFromPrevious: ties.contains("stop")))
                         if !chord { last = now; now += length }
                         reach[staff] = max(reach[staff] ?? 0, now)
+                        rows[e.text("voice") ?? "1", default: []].insert(staff)
                     default: break
                     }
                 }
+                // 一个声部跨两行谱来回写时，两行合起来才是完整的长度
+                for r in rows.values where r.count > 1 { let whole = r.compactMap { reach[$0] }.max() ?? 0; for s in r { reach[s] = whole } }
                 if part === parts.first {
                     measures.append(Measure(number: bar.value("number") ?? "\(index + 1)", expected: Double(beats) * 4 / Double(beatType), actual: reach,
                                             fifths: fifths, beats: beats, beatType: beatType, repeatStart: begins, repeatEnd: ends))

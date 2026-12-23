@@ -27,7 +27,7 @@ final class LibraryPage: NSView, MainPage, NSTableViewDataSource, NSTableViewDel
         let scroll = NSScrollView(); scroll.documentView = table; scroll.hasVerticalScroller = true; scroll.borderType = .noBorder
         search.placeholderString = "曲名或作者"; search.delegate = self; search.widthAnchor.constraint(equalToConstant: 200).isActive = true
         let head = NSView(), foot = NSView()
-        head.fill(row([SegmentsView(Filter.allCases, .all, \.rawValue) { [weak self] in self?.filter = $0; self?.reload() }, spacer(), search, ActionButton("导入…", symbol: "square.and.arrow.down", tip: "支持 MuseScore、MusicXML 和 MIDI") { [weak self] in self?.importFiles(nil) }]), NSEdgeInsets(top: 10, left: 16, bottom: 10, right: 16))
+        head.fill(row([SegmentsView(Filter.allCases, .all, \.rawValue) { [weak self] in self?.filter = $0; self?.reload() }, spacer(), search, ActionButton("导入…", symbol: "square.and.arrow.down", tip: "支持 MuseScore、MusicXML、MIDI；照片和 PDF 会打开识谱窗口") { [weak self] in self?.importFiles(nil) }]), NSEdgeInsets(top: 10, left: 16, bottom: 10, right: 16))
         foot.fill(status, NSEdgeInsets(top: 6, left: 18, bottom: 8, right: 18))
         fill(stack([head, scroll, foot])); scroll.setContentHuggingPriority(.init(1), for: .vertical)
     }
@@ -141,14 +141,14 @@ final class LibraryPage: NSView, MainPage, NSTableViewDataSource, NSTableViewDel
         a.beginSheetModal(for: window) { [store] b in if b == .alertFirstButtonReturn { list.forEach { store.remove($0.id) } } }
     }
     @objc func importFiles(_ s: Any?) {
-        let p = NSOpenPanel(); p.allowsMultipleSelection = true; p.prompt = "导入"; p.allowedContentTypes = Self.types.compactMap { UTType(filenameExtension: $0) }
+        let p = NSOpenPanel(); p.allowsMultipleSelection = true; p.prompt = "导入"; p.allowedContentTypes = Self.types.compactMap { UTType(filenameExtension: $0) } + PhotoTools.types
         guard let window else { return }
         p.beginSheetModal(for: window) { r in if r == .OK { MainWindowController.shared.importFiles(p.urls) } }
     }
 
     func tableView(_ t: NSTableView, validateDrop i: NSDraggingInfo, proposedRow: Int, proposedDropOperation: NSTableView.DropOperation) -> NSDragOperation { t.setDropRow(-1, dropOperation: .on); return .copy }
     func tableView(_ t: NSTableView, acceptDrop i: NSDraggingInfo, row: Int, dropOperation: NSTableView.DropOperation) -> Bool {
-        let urls = (i.draggingPasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []).filter { Self.types.contains($0.pathExtension.lowercased()) }
+        let urls = (i.draggingPasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []).filter { Self.types.contains($0.pathExtension.lowercased()) || PhotoTools.accepts($0) }
         MainWindowController.shared.importFiles(urls); return !urls.isEmpty
     }
     func controlTextDidChange(_ n: Notification) { query = search.stringValue; reload() }

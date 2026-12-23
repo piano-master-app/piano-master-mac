@@ -10,11 +10,31 @@ enum PhotoTools {
     static let context = CIContext()
     static let types: [UTType] = [.jpeg, .png, .heic, .heif, .tiff, .webP, .bmp, .pdf]
     static let longest: CGFloat = 4000
+    static let maxPages = 60
+
+    /// 是不是要识别的照片或 PDF。
+    static func accepts(_ url: URL) -> Bool { UTType(filenameExtension: url.pathExtension.lowercased()).map { t in types.contains { t.conforms(to: $0) } } ?? false }
 
     struct Photo {
         var data: Data  // JPEG，方向已摆正
         var image: CGImage
         var name: String
+        var origin: PDFPart?
+    }
+
+    /// 图是从哪份 PDF 的第几页来的。同一份 PDF 的各页共用一个 `file`，只读一次。
+    struct PDFPart { let file: PDFFile; let page: Int }
+
+    final class PDFFile: @unchecked Sendable {
+        let url: URL
+        @MainActor private var reading: Task<PDFReading?, Never>?
+        init(_ url: URL) { self.url = url }
+
+        /// 不经过图像识别，直接读出曲谱；不能直接读的是 nil。
+        @MainActor func read(progress: @escaping (String, Double) -> Void = { _, _ in }) async -> PDFReading? {
+            if reading == nil { reading = Task { [url] in (try? await Engine.shared.read(pdf: url, progress: progress)) ?? nil } }
+            return await reading!.value
+        }
     }
 
     /// 读一个文件。PDF 每页算一张。
@@ -22,7 +42,12 @@ enum PhotoTools {
         let name = url.lastPathComponent
         if url.pathExtension.lowercased() == "pdf" {
             guard let pdf = PDFDocument(url: url) else { return [] }
-            return (0..<min(pdf.pageCount, 60)).compactMap { i in pdf.page(at: i).flatMap(render).flatMap { encode($0, name: name) } }
+            let file = PDFFile(url)
+            return (0..<min(pdf.pageCount, maxPages)).compactMap { i in
+                guard let page = pdf.page(at: i), var p = render(page).flatMap({ encode($0, name: name) }) else { return nil }
+                p.origin = PDFPart(file: file, page: i)
+                return p
+            }
         }
         guard let data = try? Data(contentsOf: url) else { return [] }
         return load(data, name: name).map { [$0] } ?? []

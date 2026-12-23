@@ -29,6 +29,13 @@ public struct Recognition: Decodable {
     public var staffs: [StaffBox]
 }
 
+/// 直接读一份 PDF 的结果。没有谱的页（封面、说明）是 nil。
+public struct PDFReading: Decodable {
+    public var title: String
+    public var composer: String
+    public var pages: [Recognition?]
+}
+
 /// 从照片上读到的一段文字，坐标同上。
 public struct ReadText {
     public var text: String

@@ -2,7 +2,7 @@ import Foundation
 
 /// 核对清单里的一条。
 public struct Issue: Equatable, Identifiable {
-    public enum Kind: Equatable { case length, noHead, pitch, missed, finger, sameFinger, stretch }
+    public enum Kind: Equatable { case length, noHead, pitch, missed, finger, rhythm, sameFinger, stretch }
     public var kind: Kind
     public var measure: Int?
     public var note: String?
@@ -28,12 +28,13 @@ extension Score {
         }
         for d in doubts {
             if let id = d.note {
-                guard let n = note(id), n.pitch != nil || d.kind == .missed else { continue }
+                guard let n = note(id), n.pitch != nil || d.kind == .missed || d.kind == .rhythm else { continue }
                 let place = "第 \(measures[n.measure].number) 小节\(n.staff == 1 ? "右手" : "左手") \(n.pitch?.name ?? "")"
                 switch d.kind {
                 case .noHead: out.append(Issue(kind: .noHead, measure: n.measure, note: id, spot: d.spot, text: "\(place)：照片上没找到对应的符头"))
                 case .pitch: out.append(Issue(kind: .pitch, measure: n.measure, note: id, spot: d.spot, text: "\(place)：音高和照片上的位置不一致"))
                 case .finger: out.append(Issue(kind: .finger, measure: n.measure, note: id, spot: d.spot, text: "\(place)：指法数字看不太清"))
+                case .rhythm: out.append(Issue(kind: .rhythm, measure: n.measure, note: id, spot: d.spot, text: "第 \(measures[n.measure].number) 小节：原谱上的节奏有歧义，请对照看一眼"))
                 case .missed: break
                 }
             } else if d.kind == .missed, let s = d.spot {
