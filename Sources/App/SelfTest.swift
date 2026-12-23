@@ -116,6 +116,17 @@ enum SelfTest {
         let store = Store.shared, main = MainWindowController.shared, player = PlayerWindowController.shared
         store.prefs.onboarded = true; main.showWindow(nil); main.show(.lessons); await wait(0.6)
         capture(main.window!, out.appendingPathComponent("1-课程.png"))
+        // 另外指定了课包时，只导入它、看几课的页面
+        if let path = UserDefaults.standard.string(forKey: "courseFile") {
+            main.importFiles([URL(fileURLWithPath: path)]); await wait(1)
+            guard let p = Library.packs.first else { say("没导入"); exit(1) }
+            say("导入 \(p.title)：\(p.lessons.count) 课"); capture(main.window!, out.appendingPathComponent("课包.png"))
+            for (id, step) in (UserDefaults.standard.string(forKey: "courseSteps") ?? "1/0").split(separator: ",").map({ $0.split(separator: "/") }).map({ (String($0[0]), Int($0[1])!) }) {
+                guard let l = p.find("\(p.id):\(id)") else { say("没有第 \(id) 课"); continue }
+                store.saveStep(l.id, step); Practice.lesson(l.id); await wait(2); capture(player.window!, out.appendingPathComponent("课-\(id)-\(step).png"))
+            }
+            store.flush(); exit(0)
+        }
         CourseEditor.open(nil); await wait(0.4)
         let e = CourseEditor.current!, id = e.info.id
         e.add(["buns", "twinkle", "czerny599-36"]); e.fillForTest(title: "我的第一个课包", explanation: "先看右手：只有三个音。\n\n手放好以后不用移动。"); await wait(0.4)

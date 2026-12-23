@@ -8,8 +8,10 @@ public enum Hand: String, Codable, CaseIterable, Hashable { case right = "RIGHT"
 public final class PerfNote {
     public let index: Int, midi: Int, hand: Hand, tick: Int
     public internal(set) var endTick: Int
-    public let velocity: Int, grace: Bool, finger: String?, measure: Int
-    /// 对应曲谱上的音符 id，延音线会有多个。
+    public let velocity: Int, grace: Bool
+    public internal(set) var finger: String?
+    public let measure: Int
+    /// 对应曲谱上的音符 id，延音线、两个声部同写一个音时会有多个。
     public internal(set) var ids: [String]
     public internal(set) var startMs = 0.0
     public internal(set) var endMs = 0.0
@@ -103,7 +105,7 @@ public final class Timeline {
 
         // 3. 音符
         var notes: [PerfNote] = []
-        var openTies: [Int: PerfNote] = [:]
+        var openTies: [Int: PerfNote] = [:], struck: [Int: PerfNote] = [:]
         for pm in played {
             let m = pm.written
             for e in m.events.filter({ !$0.isRest }).stableSorted(by: { $0.tick < $1.tick }) {
@@ -123,15 +125,22 @@ public final class Timeline {
                         tied.endTick = start + e.dur
                         tied.ids.append(n.id)
                         note = tied
+                    } else if e.grace == nil, let same = struck[key], same.tick == start {
+                        // 两个声部同时写了同一个音，实际只按一次键，按住的时间以长的为准
+                        same.endTick = max(same.endTick, start + length)
+                        same.finger = same.finger ?? n.finger
+                        same.ids.append(n.id)
+                        note = same
                     } else {
                         note = PerfNote(
                             index: notes.count, midi: midi.clamped(0, 127), hand: e.staff == 0 ? .right : .left, tick: start, endTick: start + length,
                             velocity: (velocity(e.staff, m.start + e.tick) + accent).clamped(1, 127),
                             grace: e.grace != nil, finger: n.finger, measure: pm.index, ids: [n.id])
                         notes.append(note)
+                        if e.grace == nil { struck[key] = note }
                     }
                     if n.tieStart {
-                        note.endTick = start + e.dur
+                        note.endTick = max(note.endTick, start + e.dur)
                         openTies[key] = note
                     }
                 }

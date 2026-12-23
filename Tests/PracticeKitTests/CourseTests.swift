@@ -62,4 +62,21 @@ final class CourseTests: XCTestCase {
         XCTAssertEqual(try p.edited(i).contents().count, 3)
         let free = CourseMaker.freeKeys(i); XCTAssertEqual([free.next(), free.next()], ["1", "2"])
     }
+
+    /// 检查一个现成的课包文件：TEST_RUNNER_PM_COURSE_FILE=<路径>。演奏内容写在课包旁边，可以和安卓端 CourseFileTest 写的比较；顺便看手势能不能都按到键。
+    func testCourseFile() throws {
+        guard let path = ProcessInfo.processInfo.environment["PM_COURSE_FILE"], !path.isEmpty else { throw XCTSkip("没有指定 PM_COURSE_FILE") }
+        let url = URL(fileURLWithPath: path), p = try CoursePack.read(Data(contentsOf: url)); try p.verify()
+        let shape = try HandShape(Data(contentsOf: repo.appendingPathComponent("Resources/hand/shape.json"))), lines = try p.lessons.map { l in (l, Timeline.of(try p.sheet(l.piece!.components(separatedBy: ":")[1]))) }
+        var played = "", hands = [String](repeating: "", count: lines.count)
+        for (l, t) in lines { for n in t.notes { played += "\(l.id.components(separatedBy: ":")[1]) \(n.tick) \(n.midi) \(n.hand.rawValue) \(Int(n.startMs.rounded())) \(Int(n.endMs.rounded())) \(n.velocity) \(n.shownFinger ?? "-") \(n.measure)\n" } }
+        try played.write(to: url.deletingLastPathComponent().appendingPathComponent("played-mac.txt"), atomically: true, encoding: .utf8)
+        let lock = NSLock()
+        DispatchQueue.concurrentPerform(iterations: lines.count) { k in
+            let h = HandPerformer(shape.notes(lines[k].1), shape); var missed = 0
+            for e in h.events.prefix(120) { h.at(e.time); if abs(h.keys(e.time)[e.note.pitch - 21]) < 0.99 || !(e.note.right ? h.right : h.left).tips[e.finger - 1].touch { missed += 1 } }
+            lock.lock(); hands[k] = missed == 0 ? "" : "\(lines[k].0.title)：\(missed) 个音没按准"; lock.unlock()
+        }
+        print("手势：", hands.filter { !$0.isEmpty })
+    }
 }
