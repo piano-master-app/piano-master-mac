@@ -11,7 +11,7 @@ if [ "${RELEASE:-}" = 1 ]; then
         SWIFT_ACTIVE_COMPILATION_CONDITIONS=SELFTEST build 2>&1 | grep -E "error: |BUILD " | grep -v DVTPlugIn
     app=build/SelfTestRelease/Build/Products/Release
 fi
-"$app/PianoMaster.app/Contents/MacOS/PianoMaster" -selftest "$1" -selftestOut "$out" -ApplePersistenceIgnoreState YES -NSApplicationCrashOnExceptions YES > build/selftest.log 2>&1 & pid=$!
+"$app/PianoMaster.app/Contents/MacOS/PianoMaster" -selftest "$1" -selftestOut "$out" -storeDir "$PWD/build/selftest-store" -ApplePersistenceIgnoreState YES -NSApplicationCrashOnExceptions YES > build/selftest.log 2>&1 & pid=$!
 for _ in $(seq 60); do kill -0 $pid 2>/dev/null || break; sleep 1; done
 if kill -0 $pid 2>/dev/null; then echo "超过 60 秒，已结束"; kill $pid; fi
 grep -vE "^[0-9]{4}-|^[0-9]+ +[A-Za-z]" build/selftest.log

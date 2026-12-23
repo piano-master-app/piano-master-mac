@@ -56,6 +56,28 @@ final class ScoreDocument: NSDocument {
         }
     }
 
+    /// 曲库里的文件以编号命名，窗口上显示曲名。
+    override var displayName: String! {
+        get {
+            guard let url = fileURL, MainActor.assumeIsolated({ Store.shared.id(of: url) }) != nil else { return super.displayName }
+            let t = MainActor.assumeIsolated { score?.title ?? package.title }
+            return t.isEmpty ? "未命名曲谱" : t
+        }
+        set { super.displayName = newValue }
+    }
+
+    override func save(to url: URL, ofType type: String, for op: NSDocument.SaveOperationType, completionHandler: @escaping (Error?) -> Void) {
+        super.save(to: url, ofType: type, for: op) { error in
+            if error == nil { MainActor.assumeIsolated { Store.shared.saved(url) } }
+            completionHandler(error)
+        }
+    }
+
+    /// 新建的曲谱按 ⌘S 直接进曲库，不必选位置；另存到别处用“导出”。
+    override func save(_ sender: Any?) {
+        if fileURL == nil { MainActor.assumeIsolated { Store.shared.adopt(self) } } else { super.save(sender) }
+    }
+
     override func makeWindowControllers() { addWindowController(ScoreWindowController(document: self)) }
 
     override func close() {
@@ -283,10 +305,28 @@ final class ScoreDocument: NSDocument {
                 }
             }
             working = nil; notify(.progress)
+            if fileURL == nil, score != nil { Store.shared.adopt(self) }
         }
     }
 
     func cancelRecognition() { task?.cancel() }
+
+    /// 不开窗口，直接识别几张照片并返回曲谱文件。平板交来的任务走这里。
+    /// - quads: 平板上框好的范围；nil 表示自动找纸边
+    static func recognize(_ photos: [PhotoTools.Photo], quads: [Quad?], name: String, progress: @escaping (Int, String, Double) -> Void) async throws -> ScoreDocument {
+        let d = ScoreDocument()
+        d.add(photos)
+        d.package.sourceName = name
+        for (i, q) in quads.enumerated() where d.package.pages.indices.contains(i) {
+            let image = photos[i].image
+            if let q { d.package.pages[i].quad = q } else { d.package.pages[i].quad = await Task.detached { PhotoTools.findPaper(image) }.value }
+        }
+        d.observe { [weak d] c in if case .progress = c, let w = d?.working { progress(w.page, w.stage, w.value) } }
+        for i in d.package.pages.indices { try await d.recognize(page: i) }
+        d.working = nil
+        if d.score?.title.isEmpty != false { d.score?.title = name }
+        return d
+    }
 
     private func recognize(page i: Int) async throws {
         page = i

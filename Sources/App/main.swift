@@ -12,7 +12,7 @@ let app = PianoMasterApp.shared
 let delegate = AppDelegate()
 app.delegate = delegate
 #if DEBUG || SELFTEST
-app.setActivationPolicy(SelfTest.arguments == nil ? .regular : .accessory)
+app.setActivationPolicy(SelfTest.isOn ? .accessory : .regular)
 #else
 app.setActivationPolicy(.regular)
 #endif

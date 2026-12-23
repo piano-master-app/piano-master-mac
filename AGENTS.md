@@ -3,7 +3,7 @@
 钢琴学习应用 Piano Master 的桌面端。安卓端在 `/Users/xvan/Project/08_Android/piano-master`。
 定位（2026-12-23 用户定）：平板应用的**完整桌面版**，并与平板用 Bonjour 配对同步、替平板识谱。
 
-现状：已完成“照片 → 曲谱”的识别与核对。配对同步、完整练习功能还没有做。
+现状：已完成“照片 → 曲谱”的识别与核对、曲库、与平板的配对同步。完整练习功能（课程、分步学曲、跟拍）还没有做。
 
 纯 AppKit，xcodegen 管理工程（`PianoMaster.xcodeproj` 由 `project.yml` 生成，不要手改），macOS 14+，Swift 5 语言模式，没有第三方 Swift 包。
 
@@ -13,6 +13,8 @@
 scripts/build.sh                    # Debug。识谱用 engine/.venv，不复制引擎
 scripts/test.sh                     # 曲谱逻辑（Swift）与引擎（Python）的单元测试，并行
 scripts/selftest.sh 照片 [目录]      # 走完整流程并截图；窗口在最底层，不抢焦点
+scripts/synctest.sh [照片]           # 与安卓端真正对接：配对、同步、传文件、识谱（只走本机回环地址）
+scripts/libtest.sh 数据目录 输出目录  # 曲库和平板窗口的截图与修改、删除检查
 scripts/build-engine.sh             # 组装可分发的引擎到 build/engine（约 400 MB）
 CONFIG=Release scripts/build.sh     # 正式版，引擎装进程序包
 ```
@@ -24,13 +26,20 @@ CONFIG=Release scripts/build.sh     # 正式版，引擎装进程序包
 
 ```
 Sources/ScoreKit/   纯逻辑，不许 import 界面框架：曲谱读写与修改、.mxl 包、透视几何、核对清单、试听事件
-Sources/App/        界面：ScoreDocument（NSDocument）、照片画布、曲谱网页、检查器、引擎进程、系统文字识别
+Sources/SyncKit/    与平板的配对、加密、合并、服务端（Network.framework + CryptoKit），协议见 docs/sync-protocol.md
+Sources/App/        Store（曲库、进度、同步、替平板识谱的队列）；界面：ScoreDocument（NSDocument）、照片画布、曲谱网页、检查器、引擎进程、系统文字识别
 Resources/engraver/ Verovio 排版页面
 engine/pm_engine/   识谱引擎（Python），见 engine/README.md
 engine/synth/       随机练习曲生成器（答案 + 仿真照片）    engine/eval/  评测脚本与标准答案
 ```
 
 ## 要点
+
+- **协议和合并规则有两份实现**（这里的 SyncKit 和安卓仓库的 `sync/`），改一边必须同时改另一边和 `docs/sync-protocol.md`；
+  `docs/sync-vectors` 由安卓端测试生成（`:sync:test -PwriteVectors`），生成后复制过来。
+- **自检服务会自动同意配对，只能监听回环地址，绝不能向局域网广播**。真机配对必须由用户在两边确认。
+- 日志、报错里不写对方的网络地址。`local.json` 里有配对密钥，权限 600，不进仓库。
+- 曲库文件以编号命名，内容以 `state.json` 里的记录为准；改了文件要经过 `Store.saved` 才会同步。删除是一条带时间的记录，不是抹掉。
 
 - **文件格式就是与平板交换的 `.mxl`**（`docs/score-format.md`，与安卓仓库里的那份保持一致）。只登记为 Alternate，不抢 MuseScore 的默认打开方式。
 - **MusicXML 文档本身就是数据**：`Score` 直接改 DOM，没动过的内容原样保留。子元素次序有规定，插入一律用 `place` / `put`。

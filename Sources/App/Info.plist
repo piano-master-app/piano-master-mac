@@ -55,6 +55,12 @@
 	<string>public.app-category.music</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>14.0</string>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_pianomaster._tcp</string>
+	</array>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>让同一个网络里的平板找到这台 Mac，用来同步曲谱和练习记录、替平板识谱。</string>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
 	<key>PMEngineDev</key>

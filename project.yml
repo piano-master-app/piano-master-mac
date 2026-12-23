@@ -34,6 +34,17 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         DEFINES_MODULE: YES
 
+  # 与平板的配对、加密传输和数据合并，协议见 docs/sync-protocol.md
+  SyncKit:
+    type: framework.static
+    platform: macOS
+    sources: [Sources/SyncKit]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: tech.xvanturing.PianoMasterMac.SyncKit
+        GENERATE_INFOPLIST_FILE: YES
+        DEFINES_MODULE: YES
+
   PianoMaster:
     type: application
     platform: macOS
@@ -45,6 +56,8 @@ targets:
         buildPhase: resources
     dependencies:
       - target: ScoreKit
+        embed: false
+      - target: SyncKit
         embed: false
     settings:
       base:
@@ -79,6 +92,8 @@ targets:
         LSApplicationCategoryType: public.app-category.music
         NSPrincipalClass: NSApplication
         PMEngineDev: "$(PM_ENGINE_DEV)"
+        NSLocalNetworkUsageDescription: 让同一个网络里的平板找到这台 Mac，用来同步曲谱和练习记录、替平板识谱。
+        NSBonjourServices: [_pianomaster._tcp]
         CFBundleDocumentTypes:
           # .mxl 也是 MuseScore 等软件的格式，只登记为备选，不抢默认打开方式
           - CFBundleTypeName: 压缩的 MusicXML 曲谱
@@ -115,6 +130,18 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: tech.xvanturing.PianoMasterMac.ScoreKitTests
         GENERATE_INFOPLIST_FILE: YES
 
+  SyncKitTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources: [Tests/SyncKitTests]
+    dependencies:
+      - target: SyncKit
+        embed: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: tech.xvanturing.PianoMasterMac.SyncKitTests
+        GENERATE_INFOPLIST_FILE: YES
+
 schemes:
   PianoMaster:
     build:
@@ -127,6 +154,8 @@ schemes:
     build:
       targets:
         ScoreKit: all
+        SyncKit: all
         ScoreKitTests: [test]
+        SyncKitTests: [test]
     test:
-      targets: [ScoreKitTests]
+      targets: [ScoreKitTests, SyncKitTests]
