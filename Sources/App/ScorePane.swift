@@ -15,8 +15,9 @@ final class ScorePane: NSView, WKScriptMessageHandler, WKNavigationDelegate {
         c.websiteDataStore = .nonPersistent()
         web = WKWebView(frame: .zero, configuration: c)
         super.init(frame: frame)
-        c.userContentController.add(WeakHandler(self), name: "pm")
+        c.userContentController.add(WeakScriptHandler(self), name: "pm")
         web.navigationDelegate = self
+        SelfTestHook.keepRendering(web)
         fill(web)
         web.load(URLRequest(url: URL(string: "pm://engraver/index.html")!))
     }
@@ -56,14 +57,14 @@ final class ScorePane: NSView, WKScriptMessageHandler, WKNavigationDelegate {
 }
 
 /// WKUserContentController 会强引用处理者，隔一层避免窗口关掉后放不掉。
-private final class WeakHandler: NSObject, WKScriptMessageHandler {
-    weak var target: ScorePane?
-    init(_ t: ScorePane) { target = t }
+final class WeakScriptHandler: NSObject, WKScriptMessageHandler {
+    weak var target: (any WKScriptMessageHandler)?
+    init(_ t: any WKScriptMessageHandler) { target = t }
     func userContentController(_ c: WKUserContentController, didReceive m: WKScriptMessage) { target?.userContentController(c, didReceive: m) }
 }
 
 /// 只提供程序包里 engraver 目录下的文件。
-private final class EngraverFiles: NSObject, WKURLSchemeHandler {
+final class EngraverFiles: NSObject, WKURLSchemeHandler {
     private let types = ["html": "text/html", "js": "text/javascript", "css": "text/css", "otf": "font/otf"]
     func webView(_ w: WKWebView, start t: any WKURLSchemeTask) {
         guard let url = t.request.url, let type = types[url.pathExtension],

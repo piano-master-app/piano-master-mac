@@ -11,6 +11,7 @@ final class ActionButton: NSButton {
         toolTip = tip
         if title.isEmpty { setAccessibilityLabel(tip) }
         refusesFirstResponder = true
+        setContentHuggingPriority(.required, for: .horizontal)
     }
     @objc private func fire() { run() }
 }
@@ -52,6 +53,8 @@ func label(_ text: String, _ style: NSFont.TextStyle = .body, _ color: NSColor =
 func row(_ views: [NSView], spacing: CGFloat = 8) -> NSStackView {
     let s = NSStackView(views: views)
     s.orientation = .horizontal; s.spacing = spacing; s.alignment = .centerY
+    // 有可伸缩的项（spacer、wide）才拉伸，否则靠左排
+    if views.contains(where: { $0.contentHuggingPriority(for: .horizontal).rawValue <= 1 }) { s.distribution = .fill }
     return s
 }
 

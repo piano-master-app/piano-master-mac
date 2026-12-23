@@ -34,6 +34,17 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         DEFINES_MODULE: YES
 
+  # 练习的全部逻辑：曲谱解析、演奏时间轴、判定、指法、分段学习、每日计划。与安卓端 score 模块对应，不许引用界面框架
+  PracticeKit:
+    type: framework.static
+    platform: macOS
+    sources: [Sources/PracticeKit]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: tech.xvanturing.PianoMasterMac.PracticeKit
+        GENERATE_INFOPLIST_FILE: YES
+        DEFINES_MODULE: YES
+
   # 与平板的配对、加密传输和数据合并，协议见 docs/sync-protocol.md
   SyncKit:
     type: framework.static
@@ -54,10 +65,20 @@ targets:
       - path: Resources/engraver
         type: folder
         buildPhase: resources
+      # 钢琴采样，与安卓端相同（Salamander Grand Piano，CC-BY 3.0）
+      - path: Resources/piano
+        type: folder
+        buildPhase: resources
+      # 课程、内置曲目，由安卓工程导出（见 docs/practice-content.md），不要手改
+      - path: Resources/content
+        type: folder
+        buildPhase: resources
     dependencies:
       - target: ScoreKit
         embed: false
       - target: SyncKit
+        embed: false
+      - target: PracticeKit
         embed: false
     settings:
       base:
@@ -142,7 +163,27 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: tech.xvanturing.PianoMasterMac.SyncKitTests
         GENERATE_INFOPLIST_FILE: YES
 
+  PracticeKitTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources: [Tests/PracticeKitTests]
+    dependencies:
+      - target: PracticeKit
+        embed: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: tech.xvanturing.PianoMasterMac.PracticeKitTests
+        GENERATE_INFOPLIST_FILE: YES
+
 schemes:
+  # 只编译和测试 PracticeKit
+  PracticeKit:
+    build:
+      targets:
+        PracticeKit: all
+        PracticeKitTests: [test]
+    test:
+      targets: [PracticeKitTests]
   PianoMaster:
     build:
       targets:
@@ -157,5 +198,7 @@ schemes:
         SyncKit: all
         ScoreKitTests: [test]
         SyncKitTests: [test]
+        PracticeKit: all
+        PracticeKitTests: [test]
     test:
-      targets: [ScoreKitTests, SyncKitTests]
+      targets: [ScoreKitTests, SyncKitTests, PracticeKitTests]

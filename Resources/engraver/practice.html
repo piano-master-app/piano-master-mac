@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="practice.css">
+<style>html, body { user-select: none; -webkit-user-select: none; cursor: default; } g.measure { cursor: pointer; }</style>
+</head>
+<body>
+<div id="score"></div>
+<div id="cursor" hidden></div>
+<script src="verovio-toolkit-wasm.js"></script>
+<script>
+/* practice.js 与安卓端的 engraver.js 完全相同。这里把它用到的两样东西换成 Mac 端的：通知桌面端的接口，和取曲谱的 fetch。 */
+const post = (type, value) => window.webkit.messageHandlers.pm.postMessage({ type, value });
+window.PianoHost = { ready: () => post('ready'), loaded: () => post('loaded'), tapMeasure: i => post('measure', i), error: m => post('error', String(m)), log() {} };
+var given = { xml: '', steps: '{"steps":[],"suggested":[],"names":{}}' };
+/* 窗口被完全挡住或最小化时，系统会暂停动画回调；加一个定时后备，曲谱照样能排完。 */
+const frame = window.requestAnimationFrame.bind(window);
+window.requestAnimationFrame = f => { let done = false; const go = t => { if (!done) { done = true; f(t); } }; frame(go); setTimeout(() => go(performance.now()), 150); };
+window.fetch = path => Promise.resolve({ text: async () => given.xml, json: async () => JSON.parse(given.steps) });
+</script>
+<script src="practice.js"></script>
+</body>
+</html>

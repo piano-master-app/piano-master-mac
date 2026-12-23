@@ -165,6 +165,7 @@ public struct PlanState: Codable, Equatable {
     public var madeAt: Int64
     public var items: [JSONValue]
     public var done: [String]
+    public init(day: Int64, basis: String, madeAt: Int64, items: [JSONValue], done: [String]) { self.day = day; self.basis = basis; self.madeAt = madeAt; self.items = items; self.done = done }
 
     func merged(_ o: PlanState) -> PlanState {
         var last = Rank.larger(self, o, { Rank.number($0.day, $1.day) }, { Rank.number($0.madeAt, $1.madeAt) }, { Rank.text($0.basis, $1.basis) }, { Rank.number($0.items.count, $1.items.count) })

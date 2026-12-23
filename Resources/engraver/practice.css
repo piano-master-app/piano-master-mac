@@ -1,0 +1,28 @@
+@font-face { font-family: 'Leipzig'; src: url('Bravura.otf'); }
+:root { --right: #2f6fde; --left: #d97a1e; --ok: #1f9d63; --bad: #d64545; --paper: #fffdf8; }
+html, body { margin: 0; padding: 0; background: var(--paper); -webkit-tap-highlight-color: transparent; user-select: none; }
+body { overflow-x: hidden; }
+#score { position: relative; padding: 4px 0 45vh; }
+.sys { position: relative; width: 100%; contain: layout style; }
+.sys svg { display: block; width: 100%; height: auto; }
+g.note.ok, g.note.ok * { fill: var(--ok); color: var(--ok); stroke: var(--ok); }
+g.note.bad, g.note.bad * { fill: var(--bad); color: var(--bad); stroke: var(--bad); }
+g.note.now-r, g.note.now-r * { fill: var(--right); color: var(--right); }
+g.note.now-l, g.note.now-l * { fill: var(--left); color: var(--left); }
+text.name { font-family: sans-serif; font-weight: 600; fill: #8a5a12 !important; stroke: #fffdf8 !important; stroke-width: 60px; paint-order: stroke; }
+g.fing.sug, g.fing.sug * { fill: #6f86b8; color: #6f86b8; }
+g.staff.dim { opacity: .38; }
+#cursor {
+  position: absolute; left: 0; top: 0; width: 26px; border-radius: 8px; pointer-events: none;
+  background: rgba(47, 111, 222, .16); box-shadow: inset 0 0 0 1px rgba(47, 111, 222, .28); will-change: transform;
+}
+.band { position: absolute; pointer-events: none; border-radius: 6px; }
+.band.loop { background: rgba(242, 163, 58, .18); box-shadow: inset 0 0 0 1.5px rgba(217, 122, 30, .5); }
+.band.weak { background: rgba(214, 69, 69, .14); }
+.band.pick { background: rgba(242, 163, 58, .30); }
+/* 深色主题（svg 有嵌套，只反相最外层）：整张谱反相再把色相转回来，黑音符变浅色，蓝橙绿红的含义不变。 */
+html.dark { --paper: #1b1d23; }
+html.dark .sys > svg { filter: invert(0.92) hue-rotate(180deg); }
+html.dark g.fing.sug, html.dark g.fing.sug * { fill: #4a5f92; color: #4a5f92; }
+html.dark #cursor { background: rgba(138, 176, 247, .24); box-shadow: inset 0 0 0 1px rgba(138, 176, 247, .5); }
+html.dark .band.loop { background: rgba(242, 163, 58, .16); }

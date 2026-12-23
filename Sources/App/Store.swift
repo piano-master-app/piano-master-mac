@@ -1,7 +1,8 @@
 import AppKit
+import PracticeKit
 import ScoreKit
 import SyncKit
-import UserNotifications
+@preconcurrency import UserNotifications
 
 /// 本机的全部数据：曲库、练习进度、共用设置，以及与平板的同步。
 /// 目录：~/Library/Application Support/Piano Master
@@ -12,12 +13,37 @@ final class Store {
     static let shared = Store()
 
     private struct Local: Codable {
+        init() {}
+        init(from d: Decoder) throws {
+            let c = try d.container(keyedBy: CodingKeys.self)
+            id = try c.decode(String.self, forKey: .id); name = try c.decode(String.self, forKey: .name)
+            enabled = try c.decodeIfPresent(Bool.self, forKey: .enabled) ?? false; paired = try c.decodeIfPresent([PairedDevice].self, forKey: .paired) ?? []
+            have = try c.decodeIfPresent([String: String].self, forKey: .have) ?? [:]; prefs = try c.decodeIfPresent(Prefs.self, forKey: .prefs) ?? Prefs()
+        }
         var id = UUID().uuidString
         var name = "我的 Mac"
         var enabled = false
         var paired: [PairedDevice] = []
+        var prefs = Prefs()
         /// 编号 → 磁盘上那份文件的 SHA-256。与记录里的不同，说明新内容还没传过来。
         var have: [String: String] = [:]
+    }
+
+    /// 只属于这台 Mac 的设置，不与平板同步。
+    struct Prefs: Codable, Equatable {
+        enum Instrument: String, Codable, CaseIterable { case digital, controller, none }
+        var onboarded = false
+        var instrument = Instrument.digital
+        /// 用电脑发出你弹的声音。电钢琴自己会响，接上后默认关闭。
+        var monitorMidi = false
+        /// 伴奏和试听改由电钢琴发声。
+        var playOnInstrument = false
+        var volume = 0.8
+        var clickVolume = 0.6
+        var latencyMs = 0
+        var scoreScale = 55
+        /// 每日提醒时间，从零点起的分钟数；nil 为不提醒。
+        var reminderAt: Int?
     }
 
     struct Job { var id: String; var device: String; var name: String; var state: String; var page = 0; var pages = 1; var stage = ""; var value = 0.0; var error: String? }
@@ -32,6 +58,21 @@ final class Store {
     private var running = false
     private var uploads: [(sha: String, data: Data)] = []
     private var observers: [() -> Void] = []
+
+    var prefs: Prefs {
+        get { local.prefs }
+        set { guard newValue != local.prefs else { return }; local.prefs = newValue; saveLocal(); notify() }
+    }
+    var deviceID: String { local.id }
+
+    /// 修改练习进度或共用设置。所有改动都经过这里，才会存盘并同步到平板。
+    func update(_ change: (inout SyncState) -> Void) {
+        var s = state
+        change(&s)
+        guard s != state else { return }
+        state = s
+        changed()
+    }
 
     private init() {
         #if DEBUG || SELFTEST
@@ -120,33 +161,38 @@ final class Store {
         doc.save(to: url, ofType: "com.recordare.musicxml.compressed", for: .saveAsOperation) { e in if let e { NSApp.presentError(e) } }
     }
 
-    /// 导入外部文件。MuseScore、MIDI 等格式先原样收下，由平板解析。
-    func importFile(_ from: URL) throws {
-        let data = try Data(contentsOf: from), ext = from.pathExtension.lowercased(), name = from.deletingPathExtension().lastPathComponent
-        var title = name, composer = "", score: Score?
-        if ["mxl", "musicxml", "xml"].contains(ext) {
-            let p = try ScorePackage(data)
-            score = try p.score.map { try Score(xml: $0) }
-            title = [p.title, score?.title ?? "", name].first { !$0.isEmpty }!; composer = p.composer.isEmpty ? score?.composer ?? "" : p.composer
-        }
-        add(UUID().uuidString.lowercased(), data: data, ext: ext, title: title, composer: composer, score: score)
+    /// 导入外部文件，解析成功才入库。返回编号。
+    @discardableResult
+    func importFile(_ from: URL) throws -> String {
+        let data = try Data(contentsOf: from), sheet = try ScoreImporter.load(data, fileName: from.lastPathComponent)
+        guard !Timeline.of(sheet).steps.isEmpty else { throw ScoreFormatError("这份曲谱里没有可以弹奏的音符") }
+        let id = UUID().uuidString.lowercased(), p = try? ScorePackage(data)
+        add(id, data: data, ext: from.pathExtension.lowercased(), title: [p?.title ?? "", sheet.title, from.deletingPathExtension().lastPathComponent].first { !$0.isEmpty }!, composer: [p?.composer ?? "", sheet.composer].first { !$0.isEmpty } ?? "")
+        return id
     }
 
-    private func add(_ id: String, data: Data, ext: String, title: String, composer: String, score: Score?) {
+    private func add(_ id: String, data: Data, ext: String, title: String, composer: String, score: Score? = nil) {
         var r = ItemRecord()
-        r.title = title.isEmpty ? "未命名曲谱" : title; r.composer = composer; r.ext = ext; r.addedAt = stamp(0); r.updatedAt = r.addedAt
-        describe(&r, score)
+        r.title = title.isEmpty ? "未命名曲谱" : title; r.composer = composer.components(separatedBy: "\n")[0]; r.ext = ext; r.addedAt = stamp(0); r.updatedAt = r.addedAt
+        describe(&r, data)
         r.sha = sha256Hex(data)
         do { try data.write(to: library.appendingPathComponent("\(id).\(ext)"), options: .atomic) } catch { NSApp.presentError(error); return }
         state.items[id] = r; local.have[id] = r.sha
         saveLocal(); changed()
     }
 
-    /// 难度由平板计算（算法在那边），这里填能直接得出的。
-    private func describe(_ r: inout ItemRecord, _ score: Score?) {
-        guard let score else { return }
-        r.measures = score.measures.count
-        r.seconds = Int((score.start(of: score.measures.count) * 60 / Double(score.tempo.bpm ?? 90)).rounded())
+    /// 从内容算出难度、时长、小节数和各声部名称。
+    private func describe(_ r: inout ItemRecord, _ data: Data) {
+        guard let sheet = try? ScoreImporter.load(data, fileName: "x.\(r.ext)", partIndex: r.partNames.isEmpty ? nil : r.partIndex) else { return }
+        let t = Timeline.of(sheet)
+        r.measures = sheet.measures.count; r.seconds = Int(t.durationMs / 1000); r.difficulty = Difficulty.of(sheet, t); r.partNames = sheet.partNames; r.partIndex = sheet.partIndex
+    }
+
+    /// 换成练习另一个声部。
+    func setPart(_ id: String, _ part: Int) {
+        guard var r = state.items[id], r.partNames.indices.contains(part), let url = url(id), let data = try? Data(contentsOf: url) else { return }
+        r.partIndex = part; describe(&r, data); r.updatedAt = stamp(r.updatedAt); state.items[id] = r
+        changed()
     }
 
     /// 曲库里的文件被存过了。自动保存很频繁，内容没变就什么也不做。
@@ -157,7 +203,7 @@ final class Store {
         local.have[id] = sha; saveLocal()
         if let p = try? ScorePackage(data), let s = p.score.flatMap({ try? Score(xml: $0) }) {
             r.title = p.title.isEmpty ? r.title : p.title; r.composer = p.composer
-            describe(&r, s)
+            _ = s; describe(&r, data)
         }
         r.sha = sha; r.updatedAt = stamp(r.updatedAt)
         state.items[id] = r
@@ -295,8 +341,8 @@ final class Store {
         let (job, photos, quads) = queue.removeFirst()
         Task {
             do {
-                let doc = try await ScoreDocument.recognize(photos, quads: quads, name: job.name) { [weak self] page, stage, value in
-                    guard let self, var j = self.jobs[job.id] else { return }
+                let doc = try await ScoreDocument.recognize(photos, quads: quads, name: job.name) { page, stage, value in
+                    guard var j = self.jobs[job.id] else { return }
                     j.page = page; j.stage = stage; j.value = value; self.jobs[job.id] = j
                     self.report(j); self.notify()
                 }

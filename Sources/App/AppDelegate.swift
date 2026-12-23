@@ -11,29 +11,34 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         #endif
     }
 
-    func applicationWillFinishLaunching(_ n: Notification) { NSApp.mainMenu = MainMenu.make() }
+    func applicationWillFinishLaunching(_ n: Notification) { MainActor.assumeIsolated { NSApp.mainMenu = MainMenu.make() } }
 
     func applicationDidFinishLaunching(_ n: Notification) {
         #if DEBUG || SELFTEST
         if isTesting { MainActor.assumeIsolated { SelfTest.start() }; return }
         #endif
         UNUserNotificationCenter.current().delegate = self
-        MainActor.assumeIsolated { Store.shared.startIfNeeded() }
+        MainActor.assumeIsolated { Store.shared.startIfNeeded(); applyVolume(); Store.shared.observe { [weak self] in self?.applyVolume(); Reminder.refresh() }; Reminder.refresh(); MidiHub.shared.start() }
     }
 
-    /// 启动时没有要打开的文件、或点程序坞图标时没有窗口：显示曲库。
-    func applicationOpenUntitledFile(_ s: NSApplication) -> Bool { showLibrary(nil); return true }
+    /// 启动时没有要打开的文件、或点程序坞图标时没有窗口：显示主窗口，第一次用先做引导。
+    func applicationOpenUntitledFile(_ s: NSApplication) -> Bool { showMain(nil); return true }
     func applicationShouldOpenUntitledFile(_ s: NSApplication) -> Bool { !isTesting }
     /// 关掉窗口后继续留着，平板才能随时连上来。
     func applicationShouldTerminateAfterLastWindowClosed(_ s: NSApplication) -> Bool { false }
     func applicationWillTerminate(_ n: Notification) { MainActor.assumeIsolated { Engine.shared.stop(); Store.shared.flush() } }
     func applicationSupportsSecureRestorableState(_ app: NSApplication) -> Bool { true }
 
-    @objc func showLibrary(_ s: Any?) { MainActor.assumeIsolated { LibraryWindowController.shared.showWindow(s) } }
+    @MainActor private func applyVolume() { let p = Store.shared.prefs; PianoSynth.shared.volume = Float(p.volume); PianoSynth.shared.clickVolume = Float(p.clickVolume) }
+    @objc func showMain(_ s: Any?) { MainActor.assumeIsolated { MainWindowController.shared.showWindow(s); if !Store.shared.prefs.onboarded { Onboarding.begin() } } }
+    @objc func showSection(_ s: NSMenuItem) { MainActor.assumeIsolated { MainWindowController.shared.show(MainWindowController.Section.allCases[s.tag]); MainWindowController.shared.showWindow(s) } }
+    @objc func showSettings(_ s: Any?) { MainActor.assumeIsolated { SettingsWindowController.shared.showWindow(s) } }
+    @objc func showConnect(_ s: Any?) { MainActor.assumeIsolated { ConnectWindowController.shared.showWindow(s) } }
+    @objc func importToLibrary(_ s: Any?) { MainActor.assumeIsolated { MainWindowController.shared.show(.library); MainWindowController.shared.showWindow(s); NSApp.sendAction(#selector(LibraryPage.importFiles), to: MainWindowController.shared.page(.library), from: s) } }
     @objc func showPads(_ s: Any?) { MainActor.assumeIsolated { PadWindowController.shared.showWindow(s) } }
 
     func userNotificationCenter(_ c: UNUserNotificationCenter, didReceive r: UNNotificationResponse) async {
-        if let id = r.notification.request.content.userInfo["item"] as? String { await MainActor.run { LibraryWindowController.open(id) } }
+        await MainActor.run { if let id = r.notification.request.content.userInfo["item"] as? String { LibraryPage.edit(id) } else { MainWindowController.shared.show(.today); MainWindowController.shared.showWindow(nil) } }
     }
     func userNotificationCenter(_ c: UNUserNotificationCenter, willPresent n: UNNotification) async -> UNNotificationPresentationOptions { [.banner] }
 
@@ -41,6 +46,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         let credits = """
             识谱：Uses homr（AGPL-3.0，附加条款见许可说明），模型权重 CC BY-SA 4.0，作者 Christian Liebhardt 等
             排版：Verovio（LGPL-3.0），RISM Digital Center
+            钢琴音色：Salamander Grand Piano（CC-BY 3.0），Alexander Holm
             乐谱字体：Bravura（SIL OFL 1.1），Steinberg
             运行环境：Python、ONNX Runtime、OpenCV、NumPy
             """
@@ -48,6 +54,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     }
 }
 
+@MainActor
 enum MainMenu {
     static func make() -> NSMenu {
         let main = NSMenu()
@@ -55,21 +62,22 @@ enum MainMenu {
         func item(_ t: String, _ a: Selector?, _ k: String = "", _ mods: NSEvent.ModifierFlags = .command) -> NSMenuItem { let i = NSMenuItem(title: t, action: a, keyEquivalent: k); i.keyEquivalentModifierMask = mods; return i }
         let line = { NSMenuItem.separator() }
         let services = item("服务", nil); services.submenu = NSMenu(); NSApp.servicesMenu = services.submenu
-        menu("Piano Master", [item("关于 Piano Master", #selector(AppDelegate.showAbout)), line(), services, line(), item("隐藏 Piano Master", #selector(NSApplication.hide), "h"),
+        menu("Piano Master", [item("关于 Piano Master", #selector(AppDelegate.showAbout)), line(), item("设置…", #selector(AppDelegate.showSettings), ","), line(), services, line(), item("隐藏 Piano Master", #selector(NSApplication.hide), "h"),
                               item("隐藏其他", #selector(NSApplication.hideOtherApplications), "h", [.command, .option]), item("全部显示", #selector(NSApplication.unhideAllApplications)), line(), item("退出 Piano Master", #selector(NSApplication.terminate), "q")])
         let recent = item("最近打开", nil), recentMenu = NSMenu(title: "最近打开")
         recentMenu.addItem(item("清除菜单", #selector(NSDocumentController.clearRecentDocuments(_:)))); recent.submenu = recentMenu
         menu("文件", [item("照片识谱", #selector(NSDocumentController.newDocument(_:)), "n"), item("打开…", #selector(NSDocumentController.openDocument(_:)), "o"), recent, line(),
                     item("关闭", #selector(NSWindow.performClose), "w"), item("保存…", #selector(NSDocument.save(_:)), "s"), item("导出…", #selector(NSDocument.saveTo(_:)), "e", [.command, .shift]), line(),
-                    item("导入到曲库…", #selector(LibraryWindowController.importFiles))])
+                    item("导入到曲库…", #selector(AppDelegate.importToLibrary), "i", [.command, .shift])])
         menu("编辑", [item("撤销", Selector(("undo:")), "z"), item("重做", Selector(("redo:")), "z", [.command, .shift]), line(), item("剪切", #selector(NSText.cut), "x"), item("拷贝", #selector(NSText.copy(_:)), "c"),
                     item("粘贴", #selector(NSText.paste), "v"), item("全选", #selector(NSText.selectAll), "a")])
+        menu("前往", MainWindowController.Section.allCases.enumerated().map { i, s in let m = item(s.rawValue, #selector(AppDelegate.showSection), "\(i + 1)"); m.tag = i; return m } + [line(), item("连接钢琴…", #selector(AppDelegate.showConnect), "k")])
         menu("照片", [item("添加照片…", #selector(ScoreWindowController.addPhotos), "i"), item("识别当前照片", #selector(ScoreWindowController.recognizePage), "r"), line(),
                     item("用这张照片另建一份曲谱", #selector(ScoreWindowController.newFromSamePhoto), "n", [.command, .option]), item("移除当前照片", #selector(ScoreWindowController.removePhoto))])
         menu("曲谱", [item("试听", #selector(ScoreWindowController.playScore), "p", [.command, .option]), item("下一处可疑", #selector(ScoreWindowController.nextIssue), "e"), line(),
                     item("放大曲谱", #selector(ScoreWindowController.zoomScoreIn), "+"), item("缩小曲谱", #selector(ScoreWindowController.zoomScoreOut), "-")])
         let window = NSMenuItem(), wm = NSMenu(title: "窗口")
-        wm.addItem(item("最小化", #selector(NSWindow.performMiniaturize), "m")); wm.addItem(item("缩放", #selector(NSWindow.performZoom))); wm.addItem(line()); wm.addItem(item("曲库", #selector(AppDelegate.showLibrary), "0")); wm.addItem(item("平板", #selector(AppDelegate.showPads), "9"))
+        wm.addItem(item("最小化", #selector(NSWindow.performMiniaturize), "m")); wm.addItem(item("缩放", #selector(NSWindow.performZoom))); wm.addItem(line()); wm.addItem(item("主窗口", #selector(AppDelegate.showMain), "0")); wm.addItem(item("平板", #selector(AppDelegate.showPads), "9"))
         wm.addItem(line()); wm.addItem(item("全部移到最前", #selector(NSApplication.arrangeInFront)))
         window.submenu = wm; main.addItem(window); NSApp.windowsMenu = wm
         return main

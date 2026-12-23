@@ -1,5 +1,6 @@
 #if DEBUG || SELFTEST
 import AppKit
+import PracticeKit
 import ScoreKit
 import SyncKit
 import WebKit
@@ -15,11 +16,12 @@ enum SelfTest {
         return (URL(fileURLWithPath: a), URL(fileURLWithPath: b))
     }
 
-    nonisolated static var isOn: Bool { ["selftest", "syncserve", "libtest"].contains { UserDefaults.standard.string(forKey: $0) != nil } }
+    nonisolated static var isOn: Bool { ["selftest", "syncserve", "libtest", "practicetest"].contains { UserDefaults.standard.string(forKey: $0) != nil } }
 
     static func start() {
         if let a = arguments { Task { await run(photo: a.photo, out: a.out) } }
         else if let out = UserDefaults.standard.string(forKey: "libtest") { Task { await library(URL(fileURLWithPath: out)) } }
+        else if let out = UserDefaults.standard.string(forKey: "practicetest") { Task { await practice(URL(fileURLWithPath: out)) } }
         else if let port = UserDefaults.standard.string(forKey: "syncserve").flatMap(UInt16.init) { serve(port) }
     }
 
@@ -36,8 +38,8 @@ enum SelfTest {
     /// `-libtest 输出目录 -storeDir 目录`：拍下曲库、平板窗口，打开一份曲谱修改保存，检查记录是否更新。
     static func library(_ out: URL) async {
         try? FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
-        let store = Store.shared, lib = LibraryWindowController.shared.window!, pad = PadWindowController.shared.window!
-        lib.orderBack(nil); pad.orderBack(nil)
+        let store = Store.shared, lib = MainWindowController.shared.window!, pad = PadWindowController.shared.window!
+        MainWindowController.shared.show(.library); lib.orderBack(nil); pad.orderBack(nil)
         await wait(1)
         capture(lib, out.appendingPathComponent("library.png")); capture(pad, out.appendingPathComponent("pad.png"))
         // 光标在名称框里时来了配对请求，核对码也必须立刻显示
@@ -48,7 +50,7 @@ enum SelfTest {
         store.server.onPairRequest(PairRequest(name: "小米平板", code: "042917") { _ in }); await wait(0.4)
         capture(pad, out.appendingPathComponent("pad-code.png"))
         store.server.onPairRequest(nil); store.setPairing(false)
-        guard let e = store.entries.first(where: { LibraryWindowController.playable.contains($0.record.ext) }), let url = store.url(e.id) else { say("曲库里没有能打开的曲谱"); exit(1) }
+        guard let e = store.entries.first(where: { ["mxl", "musicxml"].contains($0.record.ext) }), let url = store.url(e.id) else { say("曲库里没有能打开的曲谱"); exit(1) }
         do {
             let (d, _) = try await NSDocumentController.shared.openDocument(withContentsOf: url, display: false)
             let doc = d as! ScoreDocument
@@ -61,8 +63,95 @@ enum SelfTest {
             store.remove(e.id); await wait(0.3)
             say("删除后：文件还在 \(FileManager.default.fileExists(atPath: url.path))，留有删除记录 \(store.state.items[e.id]!.deleted)")
         } catch { say("失败：\(error)") }
+        if let dir = UserDefaults.standard.string(forKey: "importDir") { await importAll(URL(fileURLWithPath: dir)) }
         store.flush()
         exit(0)
+    }
+
+    /// `-importDir 目录`：逐个导入，再从曲库读回来，确认排得出练习步骤。原文件只读。
+    private static func importAll(_ dir: URL) async {
+        let files = ((try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)) ?? []).filter { !$0.lastPathComponent.hasPrefix(".") }.sorted { $0.path < $1.path }
+        var ok = 0, slowest = 0.0
+        for f in files {
+            let start = Date()
+            do {
+                let piece = try await Library.load(try Store.shared.importFile(f))
+                if piece.timeline.steps.isEmpty || piece.path.stages.isEmpty { say("\(f.lastPathComponent)：没有练习步骤") } else { ok += 1 }
+                slowest = max(slowest, Date().timeIntervalSince(start))
+            } catch { say("没导入 \(f.lastPathComponent)：\(error.localizedDescription)") }
+        }
+        say("导入 \(ok)/\(files.count) 份，最慢 \(String(format: "%.2f", slowest)) 秒")
+    }
+
+    /// `-practicetest 输出目录 -storeDir 目录`：各页面截图，再用虚拟琴把一首曲子从等待弹到跟拍，检查成绩和进度。
+    static func practice(_ out: URL) async {
+        try? FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
+        let store = Store.shared, main = MainWindowController.shared, player = PlayerWindowController.shared, midi = MidiHub.shared
+        store.prefs.onboarded = true
+        midi.start(); midi.makeVirtualPiano(); main.showWindow(nil)
+        for s in MainWindowController.Section.allCases { main.show(s); await wait(0.6); capture(main.window!, out.appendingPathComponent("main-\(s).png")) }
+        say("识别到的琴：\(midi.devices.map(\.name))")
+        SettingsWindowController.shared.showWindow(nil); await wait(0.4); capture(SettingsWindowController.shared.window!, out.appendingPathComponent("settings.png")); SettingsWindowController.shared.close()
+
+        // 课程：前几步截图
+        Practice.lesson("start-1"); await wait(1.2)
+        capture(player.window!, out.appendingPathComponent("lesson-1.png"))
+        if let v = player.page as? LessonView {
+            for i in 2...4 { for k in [60, 62, 64, 65, 67, 69] { midi.pressVirtual(k, 80); await wait(0.03); midi.pressVirtual(k, 0) }; await wait(0.2); v.space(); await wait(0.8); capture(player.window!, out.appendingPathComponent("lesson-\(i).png")) }
+        }
+
+        let song = Library.content.songs.first { $0.shelf == .song }!
+        main.open(piece: song.id); await wait(1); capture(main.window!, out.appendingPathComponent("piece.png"))
+        guard let p = try? await Library.load(song.id) else { say("曲子打不开"); exit(1) }
+
+        /// 按提示弹：等待方式下，应该按什么就按什么。
+        func play(_ c: PracticeController) async {
+            var guardCount = 0
+            while c.result == nil, guardCount < 600 {
+                guardCount += 1
+                let want = Array(c.keys.snapshot().hints.keys)
+                for k in want { midi.pressVirtual(k, 80) }
+                await wait(0.03)
+                for k in want { midi.pressVirtual(k, 0) }
+                await wait(0.02)
+            }
+        }
+        /// 跟拍：到了时间就按。
+        func follow(_ c: PracticeController) async {
+            let notes = c.timeline.notes.filter { !$0.grace && c.hands.contains($0.hand) }
+            var i = 0
+            c.play()
+            while c.result == nil, i <= notes.count {
+                let now = c.position
+                while i < notes.count, notes[i].startMs <= now { let m = notes[i].midi; midi.pressVirtual(m, 80); DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { midi.pressVirtual(m, 0) }; i += 1 }
+                await wait(0.004)
+                if i == notes.count, !c.playing { break }
+            }
+            await wait(0.4)
+        }
+        let wait1 = p.path.stages.first { $0.mode == .wait }!
+        let opened = Date()
+        player.show(StageView(p, wait1.id)!)
+        while !player.scoreView.isShowing, Date().timeIntervalSince(opened) < 10 { await wait(0.05) }
+        say(String(format: "曲谱 %.1f 秒后显示", Date().timeIntervalSince(opened))); await wait(0.5)
+        capture(player.window!, out.appendingPathComponent("stage.png"))
+        let g = (player.page as! StageView).guided
+        await play(g.controller); await wait(0.5)
+        capture(player.window!, out.appendingPathComponent("stage-done.png"))
+        say("等待“\(wait1.title)”：\(g.controller.result.map { "\($0.percent)%，错音 \($0.wrong)" } ?? "没有完成")；记录的台阶 \(store.progress.pieces[song.id]?.stages ?? [:])，下一步 \(store.progress.pieces[song.id]?.nextStage ?? "无")")
+
+        player.show(FreePracticeView(p)); await wait(1.5)
+        let f = player.page as! FreePracticeView
+        f.c.setMode(.tempo); f.c.setSpeed(1.5); await wait(0.3)
+        let run = Task { await follow(f.c) }
+        await wait(4); capture(player.window!, out.appendingPathComponent("free-playing.png"))
+        await run.value
+        capture(player.window!, out.appendingPathComponent("free-done.png"))
+        say("跟拍 150%：\(f.c.result.map { "\($0.percent)%，准时 \($0.perfect)，早 \($0.early)，晚 \($0.late)" } ?? "没有完成")；最好成绩 \(store.progress.pieces[song.id]?.bestPercent ?? 0)%")
+        player.close(); await wait(0.3)
+        say("今天练习 \((store.progress.days[Store.key()]?.values.reduce(0, +) ?? 0) / 1000) 秒；计划完成 \(store.plan?.done ?? [])")
+        main.show(.today); await wait(0.5); capture(main.window!, out.appendingPathComponent("today-after.png"))
+        store.flush(); exit(0)
     }
 
     static func say(_ s: String) { print(s); fflush(stdout) }

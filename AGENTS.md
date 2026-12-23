@@ -3,7 +3,7 @@
 钢琴学习应用 Piano Master 的桌面端。安卓端在 `/Users/xvan/Project/08_Android/piano-master`。
 定位（2026-12-23 用户定）：平板应用的**完整桌面版**，并与平板用 Bonjour 配对同步、替平板识谱。
 
-现状：已完成“照片 → 曲谱”的识别与核对、曲库、与平板的配对同步。完整练习功能（课程、分步学曲、跟拍）还没有做。
+现状：识谱与核对、曲库、与平板的配对同步、完整练习功能（课程、分步学曲、跟拍评分、识谱练习、练习记录）都已完成。
 
 纯 AppKit，xcodegen 管理工程（`PianoMaster.xcodeproj` 由 `project.yml` 生成，不要手改），macOS 14+，Swift 5 语言模式，没有第三方 Swift 包。
 
@@ -11,10 +11,11 @@
 
 ```sh
 scripts/build.sh                    # Debug。识谱用 engine/.venv，不复制引擎
-scripts/test.sh                     # 曲谱逻辑（Swift）与引擎（Python）的单元测试，并行
+scripts/test.sh                     # 曲谱、同步、练习逻辑（Swift）与引擎（Python）的单元测试，并行；PM_REAL_SCORES=<目录> 加测真实曲谱
 scripts/selftest.sh 照片 [目录]      # 走完整流程并截图；窗口在最底层，不抢焦点
 scripts/synctest.sh [照片]           # 与安卓端真正对接：配对、同步、传文件、识谱（只走本机回环地址）
-scripts/libtest.sh 数据目录 输出目录  # 曲库和平板窗口的截图与修改、删除检查
+scripts/practicetest.sh 输出目录      # 各页面截图，并用虚拟琴从等待弹到跟拍，检查成绩和进度
+scripts/libtest.sh 数据目录 输出目录 [曲谱目录]  # 曲库和平板窗口的截图与修改、删除检查；给了曲谱目录就逐份导入（只读）
 scripts/build-engine.sh             # 组装可分发的引擎到 build/engine（约 400 MB）
 CONFIG=Release scripts/build.sh     # 正式版，引擎装进程序包
 ```
@@ -26,14 +27,26 @@ CONFIG=Release scripts/build.sh     # 正式版，引擎装进程序包
 
 ```
 Sources/ScoreKit/   纯逻辑，不许 import 界面框架：曲谱读写与修改、.mxl 包、透视几何、核对清单、试听事件
+Sources/PracticeKit/ 练习的全部逻辑，与安卓端 score 模块逐项对应：曲谱解析（MuseScore / MusicXML / MIDI）、时间轴、判定、指法、分段学习、每日计划
 Sources/SyncKit/    与平板的配对、加密、合并、服务端（Network.framework + CryptoKit），协议见 docs/sync-protocol.md
-Sources/App/        Store（曲库、进度、同步、替平板识谱的队列）；界面：ScoreDocument（NSDocument）、照片画布、曲谱网页、检查器、引擎进程、系统文字识别
-Resources/engraver/ Verovio 排版页面
+Sources/App/Main/     主窗口（今天、课程、曲库、识谱练习、自由弹奏、练习记录）、曲目主页、设置、连琴向导
+Sources/App/Practice/ 练习窗口：控制器、采样钢琴、CoreMIDI、键盘与下落音符、课程和分步播放
+Sources/App/        Store（曲库、进度、同步、替平板识谱的队列）；照片核对窗口：ScoreDocument（NSDocument）、照片画布、曲谱网页、检查器、引擎进程、系统文字识别
+Resources/engraver/ Verovio 排版页面。`practice.js` / `practice.css` 与安卓端 `assets/engraver/engraver.*` 完全相同，改动时一起改
+Resources/content/  课程和内置曲目，由安卓工程导出，不要手改，见 docs/practice-content.md
+Resources/piano/    钢琴采样，与安卓端相同
 engine/pm_engine/   识谱引擎（Python），见 engine/README.md
 engine/synth/       随机练习曲生成器（答案 + 仿真照片）    engine/eval/  评测脚本与标准答案
 ```
 
 ## 要点
+
+- **练习逻辑以安卓端的 Kotlin 为准**。改 PracticeKit 时两边一起改，再用 `docs/practice-vectors` 核对（由安卓端导出）。
+- 判定在 `practice` 队列里每 4 毫秒推进一次，界面只读 `PracticeController` 在主线程上的属性；MIDI 回调在 CoreMIDI 的线程上。
+- 窗口被完全挡住时系统会暂停网页的动画回调，`practice.html` 里有定时后备；自检的窗口在最底层，另外关掉了遮挡检测。
+- 音频回调里不分配内存、不等锁：只尝试加锁取指令，拿不到就下一周期再取。
+- 练习窗口全程序只有一个，曲谱网页也只有一份（载入较慢），换内容时重复使用。
+- 用户平时直接运行 `build/DerivedData/.../Release` 里的程序，**它在运行时不要重编 Release**，需要时换 `-derivedDataPath`。
 
 - **协议和合并规则有两份实现**（这里的 SyncKit 和安卓仓库的 `sync/`），改一边必须同时改另一边和 `docs/sync-protocol.md`；
   `docs/sync-vectors` 由安卓端测试生成（`:sync:test -PwriteVectors`），生成后复制过来。

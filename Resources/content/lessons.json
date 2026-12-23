@@ -1,0 +1,1385 @@
+[
+    {
+        "title": "第一次坐到琴前",
+        "lessons": [
+            {
+                "id": "start-1",
+                "title": "弹响第一段旋律",
+                "goal": "坐好，放好手，用三个黑键弹出旋律",
+                "steps": [
+                    {
+                        "type": "tryKeys",
+                        "title": "先弹响它",
+                        "text": "随便按几个键，用什么手指都行。\n\n留意声音：越往左越低沉，越往右越明亮。",
+                        "count": 6
+                    },
+                    {
+                        "type": "info",
+                        "title": "坐姿",
+                        "text": "姿势舒服，才弹得久、不受伤。照着图调整一下，做到了就勾上。",
+                        "keys": [],
+                        "staff": [],
+                        "picture": "POSTURE",
+                        "checks": [
+                            "坐在琴凳前半部分，背自然挺直",
+                            "双脚平放在地上",
+                            "手肘和琴键差不多高",
+                            "肩膀放松，没有耸起来"
+                        ]
+                    },
+                    {
+                        "type": "info",
+                        "title": "手型",
+                        "text": "想象手心里轻轻握着一个小球。用指尖触键，不要用指腹平拍。",
+                        "keys": [],
+                        "staff": [],
+                        "picture": "HAND_SHAPE",
+                        "checks": [
+                            "手指自然弯曲",
+                            "手腕放平，不塌下去",
+                            "拇指用侧面触键"
+                        ]
+                    },
+                    {
+                        "type": "info",
+                        "title": "手指有编号",
+                        "text": "从拇指到小指是 1 到 5，两只手都一样。\n\n以后看到数字，就知道该用哪个手指。",
+                        "keys": [],
+                        "staff": [],
+                        "picture": "BOTH_HANDS",
+                        "checks": []
+                    },
+                    {
+                        "type": "info",
+                        "title": "找到三个黑键",
+                        "text": "黑键总是两个一组、三个一组交替排列。\n\n右手的 2、3、4 指放在三个一组的黑键上。",
+                        "keys": [
+                            {
+                                "midi": 66,
+                                "label": "2",
+                                "hand": "RIGHT"
+                            },
+                            {
+                                "midi": 68,
+                                "label": "3",
+                                "hand": "RIGHT"
+                            },
+                            {
+                                "midi": 70,
+                                "label": "4",
+                                "hand": "RIGHT"
+                            }
+                        ],
+                        "staff": [],
+                        "picture": null,
+                        "checks": []
+                    },
+                    {
+                        "type": "play",
+                        "title": "弹出旋律",
+                        "text": "色块落到琴键上时按下去。弹错没关系，应用会等你。",
+                        "hands": [
+                            "RIGHT"
+                        ],
+                        "mode": "WAIT",
+                        "anyPitch": false,
+                        "passPercent": 80,
+                        "view": "FALL",
+                        "speed": 1.0,
+                        "score": "start-1-6"
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "title": "认识键盘",
+        "lessons": [
+            {
+                "id": "keys-1",
+                "title": "黑键和白键",
+                "goal": "能在键盘上找到所有的 C",
+                "steps": [
+                    {
+                        "type": "info",
+                        "title": "看黑键的分组",
+                        "text": "黑键总是两个一组、三个一组交替排列。\n\n找音的时候先看黑键：两个一组的黑键，左边紧挨着的白键就是 C。",
+                        "keys": [
+                            {
+                                "midi": 60,
+                                "label": "C",
+                                "hand": "RIGHT"
+                            },
+                            {
+                                "midi": 72,
+                                "label": "C",
+                                "hand": "RIGHT"
+                            }
+                        ],
+                        "staff": [],
+                        "picture": null,
+                        "checks": []
+                    },
+                    {
+                        "type": "info",
+                        "title": "中央 C",
+                        "text": "离键盘正中间最近的那个 C 叫中央 C。它是我们的出发点，两只手的位置都从它算起。",
+                        "keys": [
+                            {
+                                "midi": 60,
+                                "label": "中央 C",
+                                "hand": "RIGHT"
+                            }
+                        ],
+                        "staff": [],
+                        "picture": null,
+                        "checks": []
+                    },
+                    {
+                        "type": "findKeys",
+                        "title": "找出 C",
+                        "prompts": [
+                            {
+                                "text": "按任意一个 C",
+                                "midi": 60,
+                                "anyOctave": true
+                            },
+                            {
+                                "text": "按中央 C",
+                                "midi": 60,
+                                "anyOctave": false
+                            },
+                            {
+                                "text": "按中央 C 右边的下一个 C",
+                                "midi": 72,
+                                "anyOctave": false
+                            },
+                            {
+                                "text": "按中央 C 左边的下一个 C",
+                                "midi": 48,
+                                "anyOctave": false
+                            }
+                        ]
+                    }
+                ]
+            },
+            {
+                "id": "keys-2",
+                "title": "C、D、E",
+                "goal": "认识两个黑键旁边的三个白键",
+                "steps": [
+                    {
+                        "type": "info",
+                        "title": "两个黑键周围",
+                        "text": "两个一组的黑键旁边有三个白键，从左到右是 C、D、E。D 正好夹在两个黑键中间。",
+                        "keys": [
+                            {
+                                "midi": 60,
+                                "label": "C",
+                                "hand": "RIGHT"
+                            },
+                            {
+                                "midi": 62,
+                                "label": "D",
+                                "hand": "RIGHT"
+                            },
+                            {
+                                "midi": 64,
+                                "label": "E",
+                                "hand": "RIGHT"
+                            }
+                        ],
+                        "staff": [],
+                        "picture": null,
+                        "checks": []
+                    },
+                    {
+                        "type": "findKeys",
+                        "title": "找一找",
+                        "prompts": [
+                            {
+                                "text": "D",
+                                "midi": 62,
+                                "anyOctave": true
+                            },
+                            {
+                                "text": "E",
+                                "midi": 64,
+                                "anyOctave": true
+                            },
+                            {
+                                "text": "C",
+                                "midi": 60,
+                                "anyOctave": true
+                            },
+                            {
+                                "text": "E",
+                                "midi": 64,
+                                "anyOctave": true
+                            },
+                            {
+                                "text": "D",
+                                "midi": 62,
+                                "anyOctave": true
+                            },
+                            {
+                                "text": "C",
+                                "midi": 60,
+                                "anyOctave": true
+                            }
+                        ]
+                    }
+                ]
+            },
+            {
+                "id": "keys-3",
+                "title": "F、G、A、B",
+                "goal": "认识全部七个白键",
+                "steps": [
+                    {
+                        "type": "info",
+                        "title": "三个黑键周围",
+                        "text": "三个一组的黑键旁边有四个白键：F、G、A、B。\n\n七个音名 C D E F G A B 走完一遍，又从 C 开始。",
+                        "keys": [
+                            {
+                                "midi": 65,
+                                "label": "F",
+                                "hand": "RIGHT"
+                            },
+                            {
+                                "midi": 67,
+                                "label": "G",
+                                "hand": "RIGHT"
+                            },
+                            {
+                                "midi": 69,
+                                "label": "A",
+                                "hand": "RIGHT"
+                            },
+                            {
+                                "midi": 71,
+                                "label": "B",
+                                "hand": "RIGHT"
+                            }
+                        ],
+                        "staff": [],
+                        "picture": null,
+                        "checks": []
+                    },
+                    {
+                        "type": "findKeys",
+                        "title": "找一找",
+                        "prompts": [
+                            {
+                                "text": "F",
+                                "midi": 65,
+                                "anyOctave": true
+                            },
+                            {
+                                "text": "B",
+                                "midi": 71,
+                                "anyOctave": true
+                            },
+                            {
+                                "text": "G",
+                                "midi": 67,
+                                "anyOctave": true
+                            },
+                            {
+                                "text": "A",
+                                "midi": 69,
+                                "anyOctave": true
+                            },
+                            {
+                                "text": "F",
+                                "midi": 65,
+                                "anyOctave": true
+                            },
+                            {
+                                "text": "A",
+                                "midi": 69,
+                                "anyOctave": true
+                            }
+                        ]
+                    },
+                    {
+                        "type": "findKeys",
+                        "title": "混合练习",
+                        "prompts": [
+                            {
+                                "text": "C",
+                                "midi": 60,
+                                "anyOctave": true
+                            },
+                            {
+                                "text": "G",
+                                "midi": 67,
+                                "anyOctave": true
+                            },
+                            {
+                                "text": "E",
+                                "midi": 64,
+                                "anyOctave": true
+                            },
+                            {
+                                "text": "B",
+                                "midi": 71,
+                                "anyOctave": true
+                            },
+                            {
+                                "text": "D",
+                                "midi": 62,
+                                "anyOctave": true
+                            },
+                            {
+                                "text": "A",
+                                "midi": 69,
+                                "anyOctave": true
+                            },
+                            {
+                                "text": "F",
+                                "midi": 65,
+                                "anyOctave": true
+                            }
+                        ]
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "title": "右手的五个手指",
+        "lessons": [
+            {
+                "id": "right-1",
+                "title": "手指编号与手型",
+                "goal": "右手五指放在 C 到 G 上，依次弹响",
+                "steps": [
+                    {
+                        "type": "info",
+                        "title": "手指编号",
+                        "text": "拇指是 1，食指 2，中指 3，无名指 4，小指 5。左右手都一样。",
+                        "keys": [],
+                        "staff": [],
+                        "picture": "RIGHT_FINGERS",
+                        "checks": []
+                    },
+                    {
+                        "type": "info",
+                        "title": "放好右手",
+                        "text": "拇指放在中央 C，其余四指依次放在 D、E、F、G。每个手指管一个键，弹的时候手不用移动。",
+                        "keys": [
+                            {
+                                "midi": 60,
+                                "label": "1",
+                                "hand": "RIGHT"
+                            },
+                            {
+                                "midi": 62,
+                                "label": "2",
+                                "hand": "RIGHT"
+                            },
+                            {
+                                "midi": 64,
+                                "label": "3",
+                                "hand": "RIGHT"
+                            },
+                            {
+                                "midi": 65,
+                                "label": "4",
+                                "hand": "RIGHT"
+                            },
+                            {
+                                "midi": 67,
+                                "label": "5",
+                                "hand": "RIGHT"
+                            }
+                        ],
+                        "staff": [],
+                        "picture": null,
+                        "checks": []
+                    },
+                    {
+                        "type": "play",
+                        "title": "上行和下行",
+                        "text": "每个手指弹一下，从拇指到小指，再回来。",
+                        "hands": [
+                            "RIGHT"
+                        ],
+                        "mode": "WAIT",
+                        "anyPitch": false,
+                        "passPercent": 80,
+                        "view": "FALL",
+                        "speed": 1.0,
+                        "score": "right-1-3"
+                    }
+                ]
+            },
+            {
+                "id": "right-2",
+                "title": "第一首曲子",
+                "goal": "用三个手指弹《热十字面包》",
+                "steps": [
+                    {
+                        "type": "info",
+                        "title": "只用三个音",
+                        "text": "这首曲子只有 E、D、C 三个音，用 3、2、1 指。\n\n眼睛尽量看屏幕，手放好后不用一直低头找键。",
+                        "keys": [
+                            {
+                                "midi": 60,
+                                "label": "1",
+                                "hand": "RIGHT"
+                            },
+                            {
+                                "midi": 62,
+                                "label": "2",
+                                "hand": "RIGHT"
+                            },
+                            {
+                                "midi": 64,
+                                "label": "3",
+                                "hand": "RIGHT"
+                            }
+                        ],
+                        "staff": [],
+                        "picture": null,
+                        "checks": []
+                    },
+                    {
+                        "type": "play",
+                        "title": "热十字面包",
+                        "text": "应用会等你弹对才往下走，不用着急。",
+                        "hands": [
+                            "RIGHT"
+                        ],
+                        "mode": "WAIT",
+                        "anyPitch": false,
+                        "passPercent": 80,
+                        "view": "FALL",
+                        "speed": 1.0,
+                        "score": "buns"
+                    },
+                    {
+                        "type": "play",
+                        "title": "跟着节拍弹",
+                        "text": "这次节拍不会停下来等你。先听一小节预备拍，再开始。",
+                        "hands": [
+                            "RIGHT"
+                        ],
+                        "mode": "TEMPO",
+                        "anyPitch": false,
+                        "passPercent": 70,
+                        "view": "FALL",
+                        "speed": 0.8,
+                        "score": "buns"
+                    }
+                ]
+            },
+            {
+                "id": "right-3",
+                "title": "玛丽有只小羊羔",
+                "goal": "用到小指，弹完一首完整的旋律",
+                "steps": [
+                    {
+                        "type": "play",
+                        "title": "慢慢弹对",
+                        "text": "第 4 小节要用小指弹 G，手的位置不用移动。",
+                        "hands": [
+                            "RIGHT"
+                        ],
+                        "mode": "WAIT",
+                        "anyPitch": false,
+                        "passPercent": 80,
+                        "view": "FALL",
+                        "speed": 1.0,
+                        "score": "mary"
+                    },
+                    {
+                        "type": "play",
+                        "title": "跟着节拍弹",
+                        "text": "保持均匀，弹错了也不要停。",
+                        "hands": [
+                            "RIGHT"
+                        ],
+                        "mode": "TEMPO",
+                        "anyPitch": false,
+                        "passPercent": 70,
+                        "view": "FALL",
+                        "speed": 0.8,
+                        "score": "mary"
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "title": "认识五线谱",
+        "lessons": [
+            {
+                "id": "staff-1",
+                "title": "高音谱号",
+                "goal": "认出中央 C 到 G",
+                "steps": [
+                    {
+                        "type": "info",
+                        "title": "五条线和四个间",
+                        "text": "音符写在线上或间里，位置越高，声音越高。\n\n高音谱号的弯钩绕着第二条线，这条线上的音是 G。",
+                        "keys": [],
+                        "staff": [
+                            67
+                        ],
+                        "picture": null,
+                        "checks": []
+                    },
+                    {
+                        "type": "info",
+                        "title": "从中央 C 往上",
+                        "text": "中央 C 在五线谱下面，自己带一条短线。往上依次是 D、E、F、G。",
+                        "keys": [
+                            {
+                                "midi": 60,
+                                "label": "C",
+                                "hand": "RIGHT"
+                            },
+                            {
+                                "midi": 62,
+                                "label": "D",
+                                "hand": "RIGHT"
+                            },
+                            {
+                                "midi": 64,
+                                "label": "E",
+                                "hand": "RIGHT"
+                            },
+                            {
+                                "midi": 65,
+                                "label": "F",
+                                "hand": "RIGHT"
+                            },
+                            {
+                                "midi": 67,
+                                "label": "G",
+                                "hand": "RIGHT"
+                            }
+                        ],
+                        "staff": [
+                            60,
+                            62,
+                            64,
+                            65,
+                            67
+                        ],
+                        "picture": null,
+                        "checks": []
+                    },
+                    {
+                        "type": "readNotes",
+                        "title": "看谱找键",
+                        "pool": [
+                            60,
+                            62,
+                            64,
+                            65,
+                            67
+                        ],
+                        "count": 10,
+                        "hints": true
+                    },
+                    {
+                        "type": "readNotes",
+                        "title": "不看提示",
+                        "pool": [
+                            60,
+                            62,
+                            64,
+                            65,
+                            67
+                        ],
+                        "count": 12,
+                        "hints": false
+                    },
+                    {
+                        "type": "play",
+                        "title": "老朋友，新样子",
+                        "text": "这是你弹过的《热十字面包》。上面是五线谱，下面是下落的色块，对照着看。",
+                        "hands": [
+                            "RIGHT"
+                        ],
+                        "mode": "WAIT",
+                        "anyPitch": false,
+                        "passPercent": 80,
+                        "view": "BOTH",
+                        "speed": 1.0,
+                        "score": "buns"
+                    },
+                    {
+                        "type": "play",
+                        "title": "只看五线谱",
+                        "text": "这次去掉色块，只看五线谱弹同一首曲子。",
+                        "hands": [
+                            "RIGHT"
+                        ],
+                        "mode": "WAIT",
+                        "anyPitch": false,
+                        "passPercent": 80,
+                        "view": "STAFF",
+                        "speed": 1.0,
+                        "score": "buns"
+                    }
+                ]
+            },
+            {
+                "id": "staff-2",
+                "title": "高音谱表的更多音",
+                "goal": "认出中央 C 到高音 C",
+                "steps": [
+                    {
+                        "type": "info",
+                        "title": "继续往上",
+                        "text": "G 上面依次是 A、B、C。\n\n记忆方法：四个间从下往上是 F、A、C、E。",
+                        "keys": [],
+                        "staff": [
+                            65,
+                            69,
+                            72,
+                            76
+                        ],
+                        "picture": null,
+                        "checks": []
+                    },
+                    {
+                        "type": "readNotes",
+                        "title": "F 到 C",
+                        "pool": [
+                            65,
+                            67,
+                            69,
+                            71,
+                            72
+                        ],
+                        "count": 10,
+                        "hints": true
+                    },
+                    {
+                        "type": "readNotes",
+                        "title": "整个八度",
+                        "pool": [
+                            60,
+                            62,
+                            64,
+                            65,
+                            67,
+                            69,
+                            71,
+                            72
+                        ],
+                        "count": 16,
+                        "hints": false
+                    },
+                    {
+                        "type": "play",
+                        "title": "看谱弹：小蜜蜂",
+                        "text": "没弹过的曲子，试着直接看五线谱。先找到第一个音 G，用小指。",
+                        "hands": [
+                            "RIGHT"
+                        ],
+                        "mode": "WAIT",
+                        "anyPitch": false,
+                        "passPercent": 80,
+                        "view": "STAFF",
+                        "speed": 1.0,
+                        "score": "bee"
+                    }
+                ]
+            },
+            {
+                "id": "staff-3",
+                "title": "低音谱号",
+                "goal": "认出 C 到中央 C",
+                "steps": [
+                    {
+                        "type": "info",
+                        "title": "左手的谱表",
+                        "text": "低音谱号的两个点夹着第四条线，这条线上的音是 F。\n\n中央 C 在低音谱表上面，同样带一条短线。",
+                        "keys": [],
+                        "staff": [
+                            53,
+                            60
+                        ],
+                        "picture": null,
+                        "checks": []
+                    },
+                    {
+                        "type": "readNotes",
+                        "title": "看谱找键",
+                        "pool": [
+                            48,
+                            50,
+                            52,
+                            53,
+                            55
+                        ],
+                        "count": 10,
+                        "hints": true
+                    },
+                    {
+                        "type": "readNotes",
+                        "title": "更多低音",
+                        "pool": [
+                            48,
+                            50,
+                            52,
+                            53,
+                            55,
+                            57,
+                            59
+                        ],
+                        "count": 14,
+                        "hints": false
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "title": "节奏",
+        "lessons": [
+            {
+                "id": "rhythm-1",
+                "title": "四分、二分和全音符",
+                "goal": "按正确的长短弹奏",
+                "steps": [
+                    {
+                        "type": "info",
+                        "title": "音符的长短",
+                        "text": "以四分音符为一拍：\n\n• 四分音符，实心带杆：1 拍\n• 二分音符，空心带杆：2 拍\n• 全音符，空心无杆：4 拍",
+                        "keys": [],
+                        "staff": [],
+                        "picture": "NOTE_VALUES",
+                        "checks": []
+                    },
+                    {
+                        "type": "play",
+                        "title": "敲节奏",
+                        "text": "这一步只看时机。用任意一个键跟着节拍敲。",
+                        "hands": [
+                            "RIGHT"
+                        ],
+                        "mode": "TEMPO",
+                        "anyPitch": true,
+                        "passPercent": 75,
+                        "view": "STAFF",
+                        "speed": 1.0,
+                        "score": "rhythm-1-2"
+                    }
+                ]
+            },
+            {
+                "id": "rhythm-2",
+                "title": "八分音符",
+                "goal": "一拍弹两下",
+                "steps": [
+                    {
+                        "type": "info",
+                        "title": "一拍分两半",
+                        "text": "八分音符是半拍，两个连在一起时用一条横杠相连。\n\n数拍子时念“一 和 二 和”，八分音符落在每个字上。",
+                        "keys": [],
+                        "staff": [],
+                        "picture": "EIGHTHS",
+                        "checks": []
+                    },
+                    {
+                        "type": "play",
+                        "title": "敲节奏",
+                        "text": "用任意一个键跟着敲。",
+                        "hands": [
+                            "RIGHT"
+                        ],
+                        "mode": "TEMPO",
+                        "anyPitch": true,
+                        "passPercent": 75,
+                        "view": "STAFF",
+                        "speed": 1.0,
+                        "score": "rhythm-2-2"
+                    },
+                    {
+                        "type": "play",
+                        "title": "两只老虎",
+                        "text": "第 5、6 小节是八分音符，第 7 小节拇指要伸到低音 G。",
+                        "hands": [
+                            "RIGHT"
+                        ],
+                        "mode": "WAIT",
+                        "anyPitch": false,
+                        "passPercent": 80,
+                        "view": "STAFF",
+                        "speed": 1.0,
+                        "score": "tigers"
+                    }
+                ]
+            },
+            {
+                "id": "rhythm-3",
+                "title": "附点与三拍子",
+                "goal": "掌握附点四分音符",
+                "steps": [
+                    {
+                        "type": "info",
+                        "title": "附点",
+                        "text": "音符右边的小圆点让它延长一半。附点四分音符是一拍半，后面常跟一个八分音符，正好凑满两拍。",
+                        "keys": [],
+                        "staff": [],
+                        "picture": "DOTTED",
+                        "checks": []
+                    },
+                    {
+                        "type": "play",
+                        "title": "敲节奏",
+                        "text": "第一个音要撑满一拍半。",
+                        "hands": [
+                            "RIGHT"
+                        ],
+                        "mode": "TEMPO",
+                        "anyPitch": true,
+                        "passPercent": 75,
+                        "view": "STAFF",
+                        "speed": 1.0,
+                        "score": "rhythm-3-2"
+                    },
+                    {
+                        "type": "play",
+                        "title": "三拍子",
+                        "text": "每小节三拍，第一拍稍重。",
+                        "hands": [
+                            "RIGHT"
+                        ],
+                        "mode": "TEMPO",
+                        "anyPitch": true,
+                        "passPercent": 75,
+                        "view": "STAFF",
+                        "speed": 1.0,
+                        "score": "rhythm-3-3"
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "title": "左手",
+        "lessons": [
+            {
+                "id": "left-1",
+                "title": "左手的五个手指",
+                "goal": "左手五指放在 C 到 G 上",
+                "steps": [
+                    {
+                        "type": "info",
+                        "title": "左手的编号",
+                        "text": "左右手是镜像的：左手的 1 指在右边，5 指在左边。",
+                        "keys": [],
+                        "staff": [],
+                        "picture": "LEFT_FINGERS",
+                        "checks": []
+                    },
+                    {
+                        "type": "info",
+                        "title": "放好左手",
+                        "text": "左手小指放在中央 C 往左数的第一个 C 上，拇指落在 G。",
+                        "keys": [
+                            {
+                                "midi": 48,
+                                "label": "5",
+                                "hand": "LEFT"
+                            },
+                            {
+                                "midi": 50,
+                                "label": "4",
+                                "hand": "LEFT"
+                            },
+                            {
+                                "midi": 52,
+                                "label": "3",
+                                "hand": "LEFT"
+                            },
+                            {
+                                "midi": 53,
+                                "label": "2",
+                                "hand": "LEFT"
+                            },
+                            {
+                                "midi": 55,
+                                "label": "1",
+                                "hand": "LEFT"
+                            }
+                        ],
+                        "staff": [],
+                        "picture": null,
+                        "checks": []
+                    },
+                    {
+                        "type": "play",
+                        "title": "上行和下行",
+                        "text": "从小指到拇指，再回来。",
+                        "hands": [
+                            "RIGHT"
+                        ],
+                        "mode": "WAIT",
+                        "anyPitch": false,
+                        "passPercent": 80,
+                        "view": "STAFF",
+                        "speed": 1.0,
+                        "score": "left-1-3"
+                    }
+                ]
+            },
+            {
+                "id": "left-2",
+                "title": "左手弹旋律",
+                "goal": "左手独立弹一段旋律",
+                "steps": [
+                    {
+                        "type": "play",
+                        "title": "左手的小羊羔",
+                        "text": "同一首曲子换到左手。低音谱号上的位置和右手不同，留意看谱。",
+                        "hands": [
+                            "RIGHT"
+                        ],
+                        "mode": "WAIT",
+                        "anyPitch": false,
+                        "passPercent": 80,
+                        "view": "STAFF",
+                        "speed": 1.0,
+                        "score": "left-2-1"
+                    }
+                ]
+            },
+            {
+                "id": "left-3",
+                "title": "两手轮流",
+                "goal": "看两行谱表，两手交替弹",
+                "steps": [
+                    {
+                        "type": "info",
+                        "title": "大谱表",
+                        "text": "钢琴曲谱由两行组成，用大括号连在一起。上面一行通常用右手，下面一行用左手。\n\n蓝色表示右手，橙色表示左手。",
+                        "keys": [
+                            {
+                                "midi": 48,
+                                "label": "左",
+                                "hand": "LEFT"
+                            },
+                            {
+                                "midi": 60,
+                                "label": "右",
+                                "hand": "RIGHT"
+                            }
+                        ],
+                        "staff": [],
+                        "picture": "GRAND_STAFF",
+                        "checks": []
+                    },
+                    {
+                        "type": "play",
+                        "title": "一问一答",
+                        "text": "右手弹两小节，左手接着弹两小节。",
+                        "hands": [
+                            "RIGHT",
+                            "LEFT"
+                        ],
+                        "mode": "WAIT",
+                        "anyPitch": false,
+                        "passPercent": 80,
+                        "view": "STAFF",
+                        "speed": 1.0,
+                        "score": "left-3-2"
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "title": "双手合奏",
+        "lessons": [
+            {
+                "id": "both-1",
+                "title": "左手长音",
+                "goal": "右手弹旋律，左手保持长音",
+                "steps": [
+                    {
+                        "type": "play",
+                        "title": "先练左手",
+                        "text": "应用会替你弹右手。",
+                        "hands": [
+                            "LEFT"
+                        ],
+                        "mode": "WAIT",
+                        "anyPitch": false,
+                        "passPercent": 80,
+                        "view": "STAFF",
+                        "speed": 1.0,
+                        "score": "both-1-1"
+                    },
+                    {
+                        "type": "play",
+                        "title": "两手一起",
+                        "text": "左手的长音要按住，直到下一个音。",
+                        "hands": [
+                            "RIGHT",
+                            "LEFT"
+                        ],
+                        "mode": "WAIT",
+                        "anyPitch": false,
+                        "passPercent": 80,
+                        "view": "STAFF",
+                        "speed": 1.0,
+                        "score": "both-1-1"
+                    }
+                ]
+            },
+            {
+                "id": "both-bee",
+                "title": "小蜜蜂",
+                "goal": "左手换音时，右手不停",
+                "steps": [
+                    {
+                        "type": "play",
+                        "title": "左手",
+                        "text": "只有两个音，用小指和拇指。应用会替你弹右手。",
+                        "hands": [
+                            "LEFT"
+                        ],
+                        "mode": "WAIT",
+                        "anyPitch": false,
+                        "passPercent": 80,
+                        "view": "STAFF",
+                        "speed": 1.0,
+                        "score": "bee"
+                    },
+                    {
+                        "type": "play",
+                        "title": "两手一起",
+                        "text": "左手每小节弹一次，和右手第一个音同时落下。",
+                        "hands": [
+                            "RIGHT",
+                            "LEFT"
+                        ],
+                        "mode": "WAIT",
+                        "anyPitch": false,
+                        "passPercent": 80,
+                        "view": "STAFF",
+                        "speed": 1.0,
+                        "score": "bee"
+                    },
+                    {
+                        "type": "play",
+                        "title": "跟着节拍弹",
+                        "text": "放慢到 70%，保持不停。",
+                        "hands": [
+                            "RIGHT",
+                            "LEFT"
+                        ],
+                        "mode": "TEMPO",
+                        "anyPitch": false,
+                        "passPercent": 70,
+                        "view": "STAFF",
+                        "speed": 0.7,
+                        "score": "bee"
+                    }
+                ]
+            },
+            {
+                "id": "both-2",
+                "title": "小星星",
+                "goal": "两手配合完成一首曲子",
+                "steps": [
+                    {
+                        "type": "play",
+                        "title": "右手",
+                        "text": "第 1 小节从 C 跳到 G，用 4 指，这样后面的 A 才够得到。",
+                        "hands": [
+                            "RIGHT"
+                        ],
+                        "mode": "WAIT",
+                        "anyPitch": false,
+                        "passPercent": 80,
+                        "view": "STAFF",
+                        "speed": 1.0,
+                        "score": "twinkle"
+                    },
+                    {
+                        "type": "play",
+                        "title": "左手",
+                        "text": "应用会替你弹右手。",
+                        "hands": [
+                            "LEFT"
+                        ],
+                        "mode": "WAIT",
+                        "anyPitch": false,
+                        "passPercent": 80,
+                        "view": "STAFF",
+                        "speed": 1.0,
+                        "score": "twinkle"
+                    },
+                    {
+                        "type": "play",
+                        "title": "两手一起",
+                        "text": "先慢慢弹对。",
+                        "hands": [
+                            "RIGHT",
+                            "LEFT"
+                        ],
+                        "mode": "WAIT",
+                        "anyPitch": false,
+                        "passPercent": 80,
+                        "view": "STAFF",
+                        "speed": 1.0,
+                        "score": "twinkle"
+                    },
+                    {
+                        "type": "play",
+                        "title": "跟着节拍弹",
+                        "text": "左手每次落下都和右手对齐。",
+                        "hands": [
+                            "RIGHT",
+                            "LEFT"
+                        ],
+                        "mode": "TEMPO",
+                        "anyPitch": false,
+                        "passPercent": 70,
+                        "view": "STAFF",
+                        "speed": 0.7,
+                        "score": "twinkle"
+                    }
+                ]
+            },
+            {
+                "id": "both-3",
+                "title": "欢乐颂",
+                "goal": "左手弹双音，注意附点节奏",
+                "steps": [
+                    {
+                        "type": "play",
+                        "title": "右手",
+                        "text": "第 4 小节是附点节奏。",
+                        "hands": [
+                            "RIGHT"
+                        ],
+                        "mode": "WAIT",
+                        "anyPitch": false,
+                        "passPercent": 80,
+                        "view": "STAFF",
+                        "speed": 1.0,
+                        "score": "ode"
+                    },
+                    {
+                        "type": "play",
+                        "title": "两手一起",
+                        "text": "左手两个音要同时按下、同时抬起。",
+                        "hands": [
+                            "RIGHT",
+                            "LEFT"
+                        ],
+                        "mode": "WAIT",
+                        "anyPitch": false,
+                        "passPercent": 80,
+                        "view": "STAFF",
+                        "speed": 1.0,
+                        "score": "ode"
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "title": "和弦与调",
+        "lessons": [
+            {
+                "id": "chord-1",
+                "title": "三个基本和弦",
+                "goal": "弹出 C、F、G 三个和弦",
+                "steps": [
+                    {
+                        "type": "info",
+                        "title": "什么是和弦",
+                        "text": "三个或更多的音一起响，就是和弦。C 和弦由 C、E、G 组成，每隔一个白键取一个音。",
+                        "keys": [
+                            {
+                                "midi": 48,
+                                "label": "5",
+                                "hand": "LEFT"
+                            },
+                            {
+                                "midi": 52,
+                                "label": "3",
+                                "hand": "LEFT"
+                            },
+                            {
+                                "midi": 55,
+                                "label": "1",
+                                "hand": "LEFT"
+                            }
+                        ],
+                        "staff": [],
+                        "picture": null,
+                        "checks": []
+                    },
+                    {
+                        "type": "info",
+                        "title": "F 和弦",
+                        "text": "手的位置基本不动，换成 C、F、A，就是 F 和弦。",
+                        "keys": [
+                            {
+                                "midi": 48,
+                                "label": "5",
+                                "hand": "LEFT"
+                            },
+                            {
+                                "midi": 53,
+                                "label": "2",
+                                "hand": "LEFT"
+                            },
+                            {
+                                "midi": 57,
+                                "label": "1",
+                                "hand": "LEFT"
+                            }
+                        ],
+                        "staff": [],
+                        "picture": null,
+                        "checks": []
+                    },
+                    {
+                        "type": "info",
+                        "title": "G 和弦",
+                        "text": "小指向左移到 B，加上 D 和 G，就是 G 和弦。",
+                        "keys": [
+                            {
+                                "midi": 47,
+                                "label": "5",
+                                "hand": "LEFT"
+                            },
+                            {
+                                "midi": 50,
+                                "label": "3",
+                                "hand": "LEFT"
+                            },
+                            {
+                                "midi": 55,
+                                "label": "1",
+                                "hand": "LEFT"
+                            }
+                        ],
+                        "staff": [],
+                        "picture": null,
+                        "checks": []
+                    },
+                    {
+                        "type": "play",
+                        "title": "连起来",
+                        "text": "三个音同时按下。",
+                        "hands": [
+                            "RIGHT"
+                        ],
+                        "mode": "WAIT",
+                        "anyPitch": false,
+                        "passPercent": 80,
+                        "view": "STAFF",
+                        "speed": 1.0,
+                        "score": "chord-1-4"
+                    }
+                ]
+            },
+            {
+                "id": "chord-2",
+                "title": "用和弦伴奏",
+                "goal": "左手和弦，右手旋律",
+                "steps": [
+                    {
+                        "type": "play",
+                        "title": "铃儿响叮当：左手",
+                        "text": "应用会替你弹右手。",
+                        "hands": [
+                            "LEFT"
+                        ],
+                        "mode": "WAIT",
+                        "anyPitch": false,
+                        "passPercent": 80,
+                        "view": "STAFF",
+                        "speed": 1.0,
+                        "score": "jingle"
+                    },
+                    {
+                        "type": "play",
+                        "title": "铃儿响叮当：两手",
+                        "text": "右手旋律要比左手和弦更响一些。",
+                        "hands": [
+                            "RIGHT",
+                            "LEFT"
+                        ],
+                        "mode": "WAIT",
+                        "anyPitch": false,
+                        "passPercent": 80,
+                        "view": "STAFF",
+                        "speed": 1.0,
+                        "score": "jingle"
+                    }
+                ]
+            },
+            {
+                "id": "chord-3",
+                "title": "升号与 G 大调",
+                "goal": "认识调号，弹 G 大调音阶",
+                "steps": [
+                    {
+                        "type": "info",
+                        "title": "升号与降号",
+                        "text": "升号 ♯ 表示弹右边紧挨着的键，降号 ♭ 表示弹左边紧挨着的键，多数时候是黑键。",
+                        "keys": [
+                            {
+                                "midi": 65,
+                                "label": "F",
+                                "hand": "RIGHT"
+                            },
+                            {
+                                "midi": 66,
+                                "label": "F♯",
+                                "hand": "RIGHT"
+                            },
+                            {
+                                "midi": 67,
+                                "label": "G",
+                                "hand": "RIGHT"
+                            }
+                        ],
+                        "staff": [],
+                        "picture": null,
+                        "checks": []
+                    },
+                    {
+                        "type": "info",
+                        "title": "调号",
+                        "text": "写在谱号后面的升降号对整首曲子有效。G 大调有一个升号，所有的 F 都弹成 F♯。",
+                        "keys": [],
+                        "staff": [],
+                        "picture": null,
+                        "checks": []
+                    },
+                    {
+                        "type": "play",
+                        "title": "G 大调音阶",
+                        "text": "右手弹到第四个音时，拇指从手掌下面穿过去。",
+                        "hands": [
+                            "RIGHT"
+                        ],
+                        "mode": "WAIT",
+                        "anyPitch": false,
+                        "passPercent": 80,
+                        "view": "STAFF",
+                        "speed": 1.0,
+                        "score": "chord-3-3"
+                    }
+                ]
+            }
+        ]
+    }
+]
