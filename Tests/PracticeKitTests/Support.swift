@@ -46,7 +46,7 @@ func kotlinName(_ v: Any) -> String { let s = "\(v)"; return s == "shortTrill" ?
 func dump(_ t: Timeline) -> [String: Any?] {
     [
         "notes": t.notes.map { n -> [Any?] in
-            [n.midi, n.hand == .right ? 0 : 1, n.tick, n.endTick, n.startMs, n.endMs, n.velocity, flag(n.grace), n.finger, n.measure, n.ids]
+            [n.midi, n.hand == .right ? 0 : 1, n.tick, n.endTick, n.startMs, n.endMs, n.velocity, flag(n.grace), n.finger, n.measure, n.ids, n.strokes.map { [$0.midi, $0.startMs, $0.endMs, $0.velocity, $0.finger] as [Any?] }]
         },
         "steps": t.steps.map { [$0.tick, $0.timeMs, $0.measure, $0.notes.map(\.index)] as [Any?] },
         "measures": t.measures.map { [$0.written.index, $0.startTick, $0.startMs, $0.endMs] as [Any?] },
@@ -78,10 +78,10 @@ func dump(_ s: SheetMusic) -> [String: Any?] {
     let measures = s.measures.map { m -> [String: Any?] in
         let jump: [Any?]? = m.jump.map { [$0.text, flag($0.toSegno), kotlinName($0.until), flag($0.playRepeats)] }
         let events = m.events.map { e -> [Any?] in
-            let notes = e.notes.map { n -> [Any?] in [n.id, n.midi, n.tpc, n.accidental, flag(n.tieStart), flag(n.tieStop), n.finger, flag(n.silent)] }
+            let notes = e.notes.map { n -> [Any?] in [n.id, n.midi, n.tpc, n.accidental, flag(n.tieStart), flag(n.tieStop), n.finger, flag(n.silent), n.fingers] }
             let head: [Any?] = [e.id, e.staff, e.voice, e.measure, e.tick, e.dur, e.type.rawValue, e.dots, e.grace.map { kotlinName($0) }, e.tuplets.map { [$0.actual, $0.normal] }]
             let tail: [Any?] = [kotlinName(e.beamMode), e.beamGroup, e.stemUp, Artic.allCases.filter(e.artics.contains).map { kotlinName($0) }, e.staffMove, flag(e.arpeggio), flag(e.wholeMeasure), e.lyrics]
-            return head + tail + [e.tremolo.map { [kotlinName($0.kind), $0.marks] as [Any?] }, notes]
+            return head + tail + [e.tremolo.map { [kotlinName($0.kind), $0.marks] as [Any?] }, notes, e.ornamentAlter]
         }
         let head: [Any?] = [m.index, m.start, m.length, m.beats, m.beatType, m.fifths, m.number, flag(m.startRepeat), m.endRepeat, m.endings.sorted()]
         return [
@@ -127,11 +127,11 @@ func withFingers(_ s: SheetMusic, _ t: Timeline) -> String {
     return s.engravingXML(fingers: byID)
 }
 
-/// 演奏内容是否相同：每一步的位置和音高，每个音的长短和用哪只手。ignoreHand 里的音不比较手。
-func samePlaying(_ a: Timeline, _ b: Timeline, _ ignoreHand: Set<String>) -> String? {
+/// 演奏内容是否相同：每一步的位置和音高，每个音的长短、轻重和用哪只手，还有踏板。
+func samePlaying(_ a: Timeline, _ b: Timeline) -> String? {
     func row(_ t: Timeline) -> [Any?] {
-        let notes = t.notes.map { n -> [Any?] in [n.tick, n.midi, n.ids, n.endTick, n.startMs, n.endMs, n.grace ? 1 : 0, n.ids.contains(where: ignoreHand.contains) ? nil : n.hand.rawValue] }
-        return [t.measures.map(\.written.index), t.steps.map { [$0.tick, $0.timeMs, $0.notes.map(\.midi)] as [Any?] }, notes]
+        let notes = t.notes.map { n -> [Any?] in [n.tick, n.midi, n.ids, n.endTick, n.startMs, n.endMs, n.grace ? 1 : 0, n.hand.rawValue, n.velocity] }
+        return [t.measures.map(\.written.index), t.steps.map { [$0.tick, $0.timeMs, $0.notes.map(\.midi)] as [Any?] }, notes, t.pedals.map { [$0.timeMs, $0.down ? 1 : 0] as [Any?] }]
     }
     return difference(row(a), row(b))
 }

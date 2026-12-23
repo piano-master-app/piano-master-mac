@@ -69,7 +69,7 @@ final class CourseTests: XCTestCase {
         let url = URL(fileURLWithPath: path), p = try CoursePack.read(Data(contentsOf: url)); try p.verify()
         let shape = try HandShape(Data(contentsOf: repo.appendingPathComponent("Resources/hand/shape.json"))), lines = try p.lessons.map { l in (l, Timeline.of(try p.sheet(l.piece!.components(separatedBy: ":")[1]))) }
         var played = "", hands = [String](repeating: "", count: lines.count)
-        for (l, t) in lines { for n in t.notes { played += "\(l.id.components(separatedBy: ":")[1]) \(n.tick) \(n.midi) \(n.hand.rawValue) \(Int(n.startMs.rounded())) \(Int(n.endMs.rounded())) \(n.velocity) \(n.shownFinger ?? "-") \(n.measure)\n" } }
+        for (l, t) in lines { for n in t.notes { played += "\(l.id.components(separatedBy: ":")[1]) \(n.tick) \(n.midi) \(n.hand.rawValue) \(Int(n.startMs.rounded())) \(Int(n.endMs.rounded())) \(n.velocity) \(n.shownFinger ?? "-") \(n.measure)\(n.strokes.map { " \($0.midi)@\(Int($0.startMs.rounded()))-\(Int($0.endMs.rounded()))/\($0.finger ?? "-")" }.joined())\n" } }
         try played.write(to: url.deletingLastPathComponent().appendingPathComponent("played-mac.txt"), atomically: true, encoding: .utf8)
         let lock = NSLock()
         DispatchQueue.concurrentPerform(iterations: lines.count) { k in

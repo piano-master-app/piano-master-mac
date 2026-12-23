@@ -65,6 +65,8 @@ public struct ScoreNote {
     public var tieStop = false
     public var finger: String?
     public var silent = false
+    /// 颤音、波音标了几根手指时，按弹的先后排列。
+    public var fingers: [Int] = []
     public init(id: String, midi: Int, tpc: Int, accidental: String? = nil, tieStart: Bool = false, tieStop: Bool = false, finger: String? = nil, silent: Bool = false) {
         self.id = id; self.midi = midi; self.tpc = tpc; self.accidental = accidental; self.tieStart = tieStart; self.tieStop = tieStop; self.finger = finger; self.silent = silent
     }
@@ -92,6 +94,8 @@ public struct ScoreEvent {
     public var wholeMeasure = false
     public var lyrics: [String] = []
     public var tremolo: Tremolo?
+    /// 颤音上方的升降号：1 升、-1 降、0 还原；没写为空。
+    public var ornamentAlter: Int?
     public init(id: String, staff: Int, voice: Int, measure: Int, tick: Int, dur: Int, type: NoteType) {
         self.id = id; self.staff = staff; self.voice = voice; self.measure = measure; self.tick = tick; self.dur = dur; self.type = type
     }
@@ -202,6 +206,12 @@ public final class SheetMusic {
 
     public var noteCount: Int { measures.reduce(0) { $0 + $1.events.reduce(0) { $0 + $1.notes.count } } }
 
+    /// 踏板的起止，按先后排好。换踩时前后两段常有重叠，前一段在后一段踩下时就结束，否则会把新踩的踏板松开；同一处标了两遍的只留长的。
+    public private(set) lazy var pedals: [Span] = {
+        let all = spans.filter { $0.kind == .pedal }.grouped { $0.start }.map { g in g.items.dropFirst().reduce(g.items[0]) { $1.end > $0.end ? $1 : $0 } }.stableSorted { $0.start < $1.start }
+        return all.enumerated().map { i, s in Span(kind: s.kind, staff: s.staff, start: s.start, end: min(s.end, all[safe: i + 1]?.start ?? s.end)) }
+    }()
+
     /// 八度记号带来的实际音高偏移（半音）。
     public func ottavaShift(staff: Int, at tick: Int) -> Int {
         12 * spans.filter { $0.kind == .ottava && $0.staff == staff && tick >= $0.start && tick < $0.end }.reduce(0) { $0 + $1.octaves }
@@ -226,6 +236,12 @@ public func spell(_ midi: Int, _ tpc: Int) -> Spelling {
     return Spelling(step: fifthsOrder[floorMod(tpc + 1, 7)], alter: alter, octave: floorDiv(midi - alter, 12) - 1)
 }
 public func tpcOf(_ step: Character, _ alter: Int) -> Int { (fifthsOrder.firstIndex(of: step) ?? -1) - 1 + (alter + 2) * 7 }
+
+/// 调号给某个音名带来的升降。
+public func keyAlter(_ fifths: Int, _ step: Character) -> Int {
+    let i = fifthsOrder.firstIndex(of: step) ?? 7
+    return fifths > 0 && i < fifths ? 1 : fifths < 0 && 6 - i < -fifths ? -1 : 0
+}
 
 /// 按调号给一个 MIDI 音高选最自然的写法：以主音为中心，在五度圈上取 [-5, +6] 范围内的写法。
 public func guessTpc(_ midi: Int, _ fifths: Int) -> Int {

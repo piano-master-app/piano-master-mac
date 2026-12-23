@@ -181,8 +181,8 @@ public final class MusicXMLWriter {
         }
         for h in m.harmonies where h.staff == staff && h.rootTpc != nil { out.append((h.tick.clamped(0, last), harmony(h))) }
         for t in m.texts where t.staff == staff { dir(t.tick, "above", "<words>\(Xml.escape(t.text))</words>") }
-        for d in m.dynamics where d.staff == staff { dir(d.tick, "below", "<dynamics><\(d.name)/></dynamics>") }
-        for s in score.spans where s.staff == staff {
+        for d in m.dynamics where d.staff == staff { dir(d.tick, "below", "<dynamics><\(d.name)/></dynamics>", d.velocity == velocityOf(d.name) ? "" : "<sound dynamics=\"\(fmt(Double(d.velocity) / 0.9))\"/>") }
+        for s in score.spans.filter({ $0.kind != .pedal }) + score.pedals where s.staff == staff {
             let starts = s.start >= m.start && s.start < m.end
             let ends = s.end > m.start && s.end <= m.end
             let (a, b) = (s.start - m.start, s.end - m.start)

@@ -136,7 +136,7 @@ public final class PracticeSession {
         }
         auto = timeline.notes.filter {
             inRange($0.measure) && (config.mode == .listen || (config.accompany && !config.hands.contains($0.hand)))
-        }.stableSorted { $0.startMs < $1.startMs }
+        }.flatMap { $0.strokes.isEmpty ? [$0] : $0.strokes }.stableSorted { $0.startMs < $1.startMs }
         let (a, b) = (startMs, endMs)
         pedals = auto.isEmpty ? [] : timeline.pedals.filter { $0.timeMs >= a - 1 && $0.timeMs <= b }
         beats = timeline.beats.filter { $0.timeMs >= a - 0.01 && $0.timeMs < b - 0.01 }
@@ -224,6 +224,7 @@ public final class PracticeSession {
             // 重按本组已经按对的音、弹倚音，都不算错
             if step.notes.contains(where: { $0.midi == midi }) { return }
             if timeline.notes.contains(where: { $0.grace && $0.midi == midi && abs($0.startMs - step.timeMs) < 500 }) { return }
+            if ornament(midi, step.timeMs, 500) { return }
             stepClean = false
             missesOnStep += 1
             wrongBy[written(step.measure), default: 0] += 1
@@ -242,6 +243,11 @@ public final class PracticeSession {
         }
     }
 
+    /// 正在弹颤音、波音时，来回弹到的音不算错。
+    private func ornament(_ midi: Int, _ ms: Double, _ slack: Double) -> Bool {
+        timeline.notes.contains { n in n.startMs - slack < ms && ms < n.endMs + slack && n.strokes.contains { $0.midi == midi } }
+    }
+
     private var windowMs: Double { Self.WINDOW * config.speed }
 
     private func pressTempo(_ midi: Int, _ out: inout [SessionEvent]) {
@@ -251,6 +257,7 @@ public final class PracticeSession {
         guard let near else {
             if position < startMs - windowMs { return }           // 预备拍里试音
             if timeline.notes.contains(where: { $0.grace && $0.midi == midi && abs($0.startMs - now) < windowMs * 2 }) { return }
+            if ornament(midi, now, windowMs) { return }
             if targets.contains(where: { done.contains($0.index) && $0.midi == midi && abs($0.startMs - now) <= windowMs }) { return }
             if let at = timeline.measures.last(where: { $0.startMs <= now }) ?? timeline.measures.first { wrongBy[at.written.index, default: 0] += 1 }
             out.append(.wrong(midi: midi, expected: expected().map(\.midi)))

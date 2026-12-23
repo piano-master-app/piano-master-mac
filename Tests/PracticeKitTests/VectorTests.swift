@@ -332,11 +332,25 @@ final class VectorTests: XCTestCase {
             check(id + " 写出再读入", rb["score"], dump(back))
             check(id + " 写出再读入", rb["timeline"], dump(bt))
             checkText(id + " 写出再读入带指法", try text(".back.xml"), steady(withFingers(back, bt)))
-            // 画在另一行谱表上的音，写出去再读回来会算到另一只手，安卓端也是这样
-            let crossed = Set(s.measures.flatMap { m in m.events.filter { $0.staffMove != 0 }.flatMap { $0.notes.map(\.id) } })
-            if let d = samePlaying(t, bt, crossed) { XCTFail("差异 \(id) 写出再读入后演奏内容变了\(d)") }
-            if crossed.isEmpty == false { print("有画在另一行谱表上的音：\(id)，\(crossed.count) 个") }
+            if let d = samePlaying(t, bt) { XCTFail("差异 \(id) 写出再读入后演奏内容变了\(d)") }
         }
         print("真实曲谱核对 \(names.count) 份。单份最慢（秒）：" + slowest.sorted { $0.key < $1.key }.map { "\($0.key) \(String(format: "%.2f", $0.value))" }.joined(separator: "，"))
+    }
+
+    /// 自己弹颤音时来回弹到的邻音不算错，别的音照样算错；示范时每一下都有起有止。
+    func testPlayingOrnaments() throws {
+        let row = (try readJSON("docs/practice-vectors/importers.json") as! [[String: Any]]).first { $0["name"] as? String == "musicxml-expression" }!
+        let t = Timeline.of(try ScoreImporter.load(Data(base64Encoded: row["data"] as! String)!, fileName: "a.musicxml"))
+        let n = t.notes.first { !$0.strokes.isEmpty }!
+        var c = PracticeConfig(); c.mode = .tempo; c.hands = [n.hand]
+        let p = PracticeSession(t, c)
+        while p.position < n.startMs { _ = p.advance(5) }
+        func wrong(_ e: [SessionEvent]) -> Int { e.filter { if case .wrong = $0 { true } else { false } }.count }
+        XCTAssertEqual(wrong(p.press(n.midi) + p.press(n.strokes[1].midi) + p.press(n.midi) + p.press(n.strokes[1].midi)), 0)
+        XCTAssertEqual(wrong(p.press(30)), 1)
+        c.mode = .listen
+        let q = PracticeSession(t, c); var on = 0, off = 0
+        while !q.finished { for e in q.advance(5) { if case .playNote = e { on += 1 }; if case .stopNote = e { off += 1 } } }
+        XCTAssertGreaterThan(on, t.notes.filter { $0.hand == n.hand }.count + 20); XCTAssertEqual(on, off)
     }
 }

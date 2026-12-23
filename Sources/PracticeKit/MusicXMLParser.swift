@@ -32,7 +32,8 @@ public final class MusicXMLParser {
             }
         }
 
-        let measures = try readPart(part)
+        var spans: [Span] = []
+        let measures = try readPart(part, &spans)
         try checkLengths(measures)
         numberMeasures(measures)
         let staffCount = part.all("measure").firstMap { m in m.all("attributes").firstMap { $0.int("staves") } }
@@ -42,7 +43,7 @@ public final class MusicXMLParser {
         return SheetMusic(
             title: title, composer: composer, staffCount: staffCount.clamped(0, 64),
             initialClefs: (0..<staffCount.clamped(0, 64)).map { $0 == 1 ? .f : .g },
-            measures: measures, partNames: partNames, partIndex: chosen,
+            measures: measures, spans: spans, partNames: partNames, partIndex: chosen,
             sourceXML: Xml.serialize(root))
     }
 
@@ -52,7 +53,12 @@ public final class MusicXMLParser {
         return parts.indices.first { staves(parts[$0]) >= 2 && keyboard($0) } ?? parts.indices.first { staves(parts[$0]) >= 2 } ?? parts.indices.first(where: keyboard) ?? 0
     }
 
-    private func readPart(_ part: XmlElement) throws -> [Measure] {
+    /// 渐强渐弱、踏板这类有起有止的记号放进 spans。八度记号不用管，MusicXML 里写的就是实际音高。
+    private func readPart(_ part: XmlElement, _ spans: inout [Span]) throws -> [Measure] {
+        typealias Mark = (kind: SpanKind, staff: Int, from: Int)
+        let home = homeStaves(part)
+        var open: [String: Mark] = [:], growing: [Mark] = [], closed: [Span] = []
+        func close(_ key: String, _ at: Int) { if let o = open.removeValue(forKey: key), at > o.from { closed.append(Span(kind: o.kind, staff: o.staff, start: o.from, end: at)) } }
         struct Draft { let el: XmlElement, tick: Int, dur: Int; var notes: [ScoreNote] }
         var out: [Measure] = []
         var divisions = 1
@@ -129,12 +135,30 @@ public final class MusicXMLParser {
                 case "direction":
                     let snd = c.child("sound")
                     if let snd { sound(snd, tick) }
+                    let staff = (c.int("staff") ?? 1) - 1
+                    let at = start + max(0, tick + truncated((c.text("offset")?.double ?? 0) * Double(TPQ) / Double(divisions)))
                     for t in c.all("direction-type") {
                         if t.has("segno") { segno = true }
                         if t.has("coda") && snd?.attr("tocoda") == nil { coda = true }
                         if let d = t.child("dynamics")?.children.first {
-                            dynamics.append(DynamicMark(staff: (c.int("staff") ?? 1) - 1, tick: tick, name: d.tagName, velocity: velocityOf(d.tagName)))
+                            let percent = snd?.attr("dynamics")?.double.flatMap { $0 > 0 ? $0 : nil }
+                            dynamics.append(DynamicMark(staff: staff, tick: tick, name: d.tagName, velocity: percent.map { truncated(($0 * 0.9 + 0.5).rounded(.down)).clamped(1, 127) } ?? velocityOf(d.tagName)))
                         }
+                        if let w = t.child("wedge") {
+                            let key = "wedge \(w.attr("number") ?? "1")"
+                            close(key, at)
+                            if w.attr("type") == "crescendo" { open[key] = (.crescendo, staff, at) }
+                            if w.attr("type") == "diminuendo" { open[key] = (.diminuendo, staff, at) }
+                        }
+                        if let p = t.child("pedal") {
+                            let key = "pedal \(staff)"
+                            switch p.attr("type") {
+                            case "start", "sostenuto", "resume", "change": close(key, at); open[key] = (.pedal, staff, at)
+                            case "stop", "discontinue": close(key, at)
+                            default: break
+                            }
+                        }
+                        for w in t.all("words") { if let k = Self.swelling(w.textContent) { growing.append((k, staff, at)) } }
                         if let mt = t.child("metronome"), let bpm = mt.text("per-minute")?.double, snd?.attr("tempo") == nil {
                             let unit = NoteType.of(mt.text("beat-unit")) ?? .quarter
                             tempos.append(TempoMark(tick: tick, qpm: bpm * Double(unit.withDots(mt.all("beat-unit-dot").count)) / Double(TPQ)))
@@ -164,28 +188,60 @@ public final class MusicXMLParser {
             m.segno = segno; m.coda = coda; m.toCoda = toCoda; m.fine = fine
             m.jump = jump
             m.tempos = tempos; m.dynamics = dynamics
-            for d in drafts { m.events.append(toEvent("e\(event)", d.el, mi, d.tick, d.dur, d.notes)); event += 1 }
+            for d in drafts { m.events.append(toEvent("e\(event)", d.el, mi, d.tick, d.dur, d.notes, home)); event += 1 }
             if closeEnding { endings = [] }
             out.append(m)
             start += m.length
         }
+        for key in open.keys.sorted() { close(key, start) }
+        // 只写了 cresc.、dim. 几个字的，管到下一个力度记号为止，最多四小节
+        let turns = out.flatMap { m in m.dynamics.map { m.start + $0.tick } } + closed.filter { $0.kind != .pedal }.map(\.start) + growing.map(\.from)
+        for g in growing {
+            let end = min(turns.filter { $0 > g.from }.min() ?? start, out.filter { $0.start > g.from }[safe: 3]?.start ?? start)
+            if end > g.from { closed.append(Span(kind: g.kind, staff: g.staff, start: g.from, end: end)) }
+        }
+        spans = closed
         // D.C. / D.S. 到哪里结束，取决于曲谱里有没有 Coda 或 Fine
         let until: JumpUntil = out.contains { $0.toCoda } && out.contains { $0.coda } ? .coda : out.contains { $0.fine } ? .fine : .end
         for m in out { m.jump = m.jump.map { Jump(text: $0.text, toSegno: $0.toSegno, until: until, playRepeats: false) } }
         return out
     }
 
-    private func toEvent(_ id: String, _ c: XmlElement, _ measure: Int, _ tick: Int, _ dur: Int, _ notes: [ScoreNote]) -> ScoreEvent {
+    /// 文字说的是渐强还是渐弱。
+    private static func swelling(_ text: String) -> SpanKind? {
+        var t = text.trimmed.lowercased()
+        if t.hasPrefix("poco a poco ") { t.removeFirst(12) }
+        return t.hasPrefix("cresc") ? .crescendo : ["dim", "decresc", "smorz", "calando", "morendo"].contains(where: t.hasPrefix) ? .diminuendo : nil
+    }
+
+    /// 每个声部属于哪只手（哪行谱表）。有的音为了好看画在另一行谱上，仍由原来那只手弹。
+    /// 声部号按“每行四个”编排时（MuseScore 和本应用都是）可以按号算；别的编法分不清，就按画的位置算。
+    private func homeStaves(_ part: XmlElement) -> [Int: Int] {
+        var seen: [Int: [Int: Int]] = [:]
+        for m in part.all("measure") { for n in m.all("note") { seen[n.int("voice") ?? 1, default: [:]][(n.int("staff") ?? 1) - 1, default: 0] += 1 } }
+        let fits = seen.keys.contains { $0 > 4 } && seen.allSatisfy { v, c in v >= 1 && 2 * (c[(v - 1) / 4] ?? 0) >= c.values.reduce(0, +) }
+        return fits ? Dictionary(uniqueKeysWithValues: seen.keys.map { ($0, ($0 - 1) / 4) }) : [:]
+    }
+
+    private func toEvent(_ id: String, _ c: XmlElement, _ measure: Int, _ tick: Int, _ dur: Int, _ notes: [ScoreNote], _ home: [Int: Int]) -> ScoreEvent {
         var artics = Set<Artic>()
         for n in c.all("notations") {
             for g in n.all("articulations") + n.all("ornaments") { for a in g.children { if let x = Artic(rawValue: a.tagName) { artics.insert(x) } } }
             if n.has("fermata") { artics.insert(.fermata) }
         }
-        var e = ScoreEvent(id: id, staff: (c.int("staff") ?? 1) - 1, voice: (c.int("voice") ?? 1) - 1, measure: measure, tick: tick, dur: dur, type: NoteType.of(c.text("type")) ?? .quarter)
+        let drawn = (c.int("staff") ?? 1) - 1, staff = home[c.int("voice") ?? 1] ?? drawn
+        var e = ScoreEvent(id: id, staff: staff, voice: (c.int("voice") ?? 1) - 1, measure: measure, tick: tick, dur: dur, type: NoteType.of(c.text("type")) ?? .quarter)
         e.dots = c.all("dot").count
         e.notes = notes
         e.grace = c.child("grace").map { $0.attr("slash") == "yes" ? .acciaccatura : .appoggiatura }
         e.artics = artics
+        e.staffMove = drawn - staff
+        switch c.all("notations").flatMap({ $0.all("ornaments") }).firstMap({ $0.text("accidental-mark") }) {
+        case "sharp": e.ornamentAlter = 1
+        case "flat": e.ornamentAlter = -1
+        case "natural": e.ornamentAlter = 0
+        default: break
+        }
         return e
     }
 
@@ -196,10 +252,14 @@ public final class MusicXMLParser {
         let octave = p.int("octave") ?? 4
         let semis = [9, 11, 0, 2, 4, 5, 7][(Int(step.value) - 65).clamped(0, 6)]
         let ties = c.all("tie").map { $0.attr("type") }
-        return ScoreNote(
+        var note = ScoreNote(
             id: id, midi: (octave + 1) * 12 + semis + alter, tpc: tpcOf(Character(step), alter),
             tieStart: ties.contains("start"), tieStop: ties.contains("stop"),
             finger: c.all("notations").firstMap { $0.child("technical")?.text("fingering") }.flatMap { isFinger($0) ? $0 : nil })
+        if c.all("notations").contains(where: { $0.has("ornaments") }) {
+            note.fingers = c.all("notations").flatMap { $0.all("technical") }.flatMap { $0.all("fingering") }.compactMap { $0.textContent.trimmed.int32 }.filter { (1...5).contains($0) }
+        }
+        return note
     }
 
     /// 字母开头，后面最多 40 个字母、数字、下划线或短横线。

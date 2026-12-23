@@ -28,12 +28,18 @@ public final class HandShape {
     /// 键中心的横坐标。
     public func x(_ pitch: Int) -> Double { keys[min(max(pitch, 21), 108) - 21].x }
 
-    /// 由时间轴和推荐指法得到要弹的音。倚音太快，手势里略去。
+    /// 由时间轴和推荐指法得到要弹的音。没标手指的倚音略去，颤音、波音按实际弹的每一下来。
     public func notes(_ t: Timeline) -> [HandNote] {
         let f = Fingering.recommend(t)
-        return articulate(t.notes.filter { !$0.grace && (21...108).contains($0.midi) }.map { n in
-            let own = n.finger.flatMap { $0.first?.wholeNumberValue }.flatMap { (1...5).contains($0) ? $0 : nil }
-            return HandNote(pitch: n.midi, time: n.startMs / 1000, release: n.endMs / 1000, velocity: Double(n.velocity) / 127, right: n.hand == .right, finger: own ?? f[n.index] ?? 3)
+        func finger(_ n: PerfNote) -> Int? { n.finger.flatMap { $0.first?.wholeNumberValue }.flatMap { (1...5).contains($0) ? $0 : nil } }
+        return articulate(t.notes.filter { (!$0.grace || finger($0) != nil) && (21...108).contains($0.midi) }.flatMap { n -> [HandNote] in
+            let main = finger(n) ?? f[n.index] ?? 3, right = n.hand == .right
+            func note(_ p: PerfNote, _ finger: Int) -> HandNote { HandNote(pitch: p.midi, time: p.startMs / 1000, release: p.endMs / 1000, velocity: Double(p.velocity) / 127, right: right, finger: finger) }
+            // 颤音、波音：没标手指时，邻音用旁边的手指；到了手的边上就一起往里挪一根
+            let sides = n.strokes.filter { $0.midi != n.midi }.map { ($0.midi > n.midi) == right }
+            let base = main.clamped(sides.contains(false) ? 2 : 1, sides.contains(true) ? 4 : 5)
+            let all = n.strokes.filter { (21...108).contains($0.midi) }.map { s in note(s, finger(s) ?? (s.midi == n.midi ? base : (s.midi > n.midi) == right ? base + 1 : base - 1)) }
+            return all.isEmpty ? [note(n, main)] : all
         })
     }
 
