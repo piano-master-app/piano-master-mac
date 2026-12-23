@@ -16,7 +16,7 @@
 
 命令、目录结构和注意事项见 [AGENTS.md](AGENTS.md)。提交前跑 `scripts/test.sh`。
 
-- `PracticeKit` 和 `SyncKit` 与安卓仓库里的 Kotlin 逐项对应，两边必须算出一样的结果，练习逻辑以安卓端为准。
+- `PracticeKit` 和 `SyncKit` 与[安卓仓库](https://github.com/piano-master-app/piano-master)里的 Kotlin 逐项对应，两边必须算出一样的结果，练习逻辑以安卓端为准。
 - `Resources/content` 由安卓工程导出，不要手改，见 [docs/practice-content.md](docs/practice-content.md)。
 - `homr` 不要改；确实要改，改动必须按 AGPL-3.0 公开。
 

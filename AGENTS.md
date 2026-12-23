@@ -1,6 +1,6 @@
 # AGENTS.md — Piano Master（macOS）
 
-钢琴学习应用 Piano Master 的桌面端。安卓端在另一个仓库 `piano-master`，本机上的位置写在 `local.env`（见下）。
+钢琴学习应用 Piano Master 的桌面端。安卓端在另一个仓库 [piano-master](https://github.com/piano-master-app/piano-master)，本机上的位置写在 `local.env`（见下）。
 定位：平板应用的**完整桌面版**，并与平板用 Bonjour 配对同步、替平板识谱。
 
 现状：识谱与核对、曲库、与平板的配对同步、完整练习功能（课程、分步学曲、跟拍评分、识谱练习、练习记录）都已完成。

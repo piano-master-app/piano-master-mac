@@ -3,6 +3,7 @@ Copyright (C) 2026 xVanTuring
 
 本程序是自由软件，以 GNU 通用公共许可证第 3 版（或更新的版本，由你选择）发布，可以自由使用、修改和再分发。
 本程序不提供任何担保，详见许可证全文（GPL-3.0）。
+源代码：https://github.com/piano-master-app/piano-master-mac
 
 程序里用到了下面这些作品，它们仍按各自的许可证授权。
 
