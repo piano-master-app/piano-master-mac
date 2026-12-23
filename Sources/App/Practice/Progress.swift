@@ -133,7 +133,8 @@ extension Store {
         let pieces = active.isEmpty ? Library.content.recommended(lessons: doneLessons, finished: finished, level: level).prefix(1).map { (id: $0.id, title: $0.title, next: "听一遍") } : active
         let learned = progress.lessons.compactMap { id, l in l.day.map { Learned(lesson: id, day: Int($0), round: l.round) } }.sorted { $0.lesson < $1.lesson }
         let kept = old.map { o in o.items.filter { o.done.contains($0.key) } } ?? []
-        let fresh = DailyPlan.build(level: level, minutes: max(dailyGoal - kept.reduce(0) { $0 + $1.minutes }, 5), today: Int(today), done: doneLessons, learned: learned, pieces: pieces.map { ($0.id, $0.title, $0.next) }, lessons: Library.content.lessons)
+        let fresh = DailyPlan.build(level: level, minutes: max(dailyGoal - kept.reduce(0) { $0 + $1.minutes }, 5), today: Int(today), done: doneLessons, learned: learned, pieces: pieces.map { ($0.id, $0.title, $0.next) }, lessons: Library.content.lessons,
+                                    courses: Library.studying, titleOf: { Library.lesson($0)?.title })
             .filter { i in !kept.contains { $0.key == i.key } }
         update { $0.progress.plan = PlanState(day: today, basis: basis, madeAt: stamp($0.progress.plan?.madeAt ?? 0), items: (kept + fresh).map(\.json), done: kept.map(\.key).sorted()) }
     }
@@ -184,7 +185,7 @@ enum Library {
     private static let lock = NSLock()
     private static var computed: [String: Int] = [:]
 
-    @MainActor static func title(_ id: String) -> String? { Store.shared.state.items[id].flatMap { $0.deleted ? nil : $0.title } ?? content.song(id)?.title }
+    @MainActor static func title(_ id: String) -> String? { Store.shared.state.items[id].flatMap { $0.deleted ? nil : $0.title } ?? content.song(id)?.title ?? coursePiece(id).map { p, k in let t = p.info.scores[k]!.title; return t.isEmpty ? p.title : t } }
 
     /// 在后台读入一首曲子。
     @MainActor static func load(_ id: String) async throws -> Piece {
@@ -195,6 +196,9 @@ enum Library {
                 _ = sheet.engravingXML
                 return Piece(id: id, title: r.title, composer: r.composer, difficulty: r.difficulty > 0 ? r.difficulty : nil, sheet: sheet)
             }.value
+        }
+        if let (p, key) = coursePiece(id) {
+            return try await Task.detached(priority: .userInitiated) { let s = try p.sheet(key); return Piece(id: id, title: s.title, composer: s.composer, difficulty: nil, sheet: s) }.value
         }
         guard let song = content.song(id) else { throw ScoreFormatError("找不到这首曲子") }
         return try await Task.detached(priority: .userInitiated) {

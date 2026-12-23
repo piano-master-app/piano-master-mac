@@ -127,6 +127,17 @@ targets:
             LSHandlerRank: Alternate
             LSItemContentTypes: [com.recordare.musicxml.uncompressed]
             NSDocumentClass: $(PRODUCT_MODULE_NAME).ScoreDocument
+          - CFBundleTypeName: Piano Master 课包
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Owner
+            LSItemContentTypes: [tech.xvanturing.pianomaster.course]
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: tech.xvanturing.pianomaster.course
+            UTTypeDescription: Piano Master 课包
+            UTTypeConformsTo: [public.data, public.content]
+            UTTypeTagSpecification:
+              public.filename-extension: [pmcourse]
+              public.mime-type: [application/vnd.pianomaster.course+zip]
         UTImportedTypeDeclarations:
           - UTTypeIdentifier: com.recordare.musicxml.compressed
             UTTypeDescription: 压缩的 MusicXML 曲谱

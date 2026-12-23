@@ -4,7 +4,7 @@ import PracticeKit
 /// 上一课：讲解、找键、识谱、弹一段，一步一步走完。
 @MainActor
 final class LessonView: NSView, PlayerPage {
-    private let lesson: Lesson, review: Bool, steps: [LessonStep]
+    private let lesson: Lesson, review: Bool, steps: [LessonStep], sheet: (String) throws -> SheetMusic
     private var index: Int
     private let bar = BarView(0), counter = label("", .callout, .secondaryLabelColor), back: ActionButton, content = NSView()
     private let clock = PracticeClock()
@@ -12,11 +12,14 @@ final class LessonView: NSView, PlayerPage {
     var pageTitle: String { review ? "复习：\(lesson.title)" : lesson.title }
 
     init?(_ id: String, review: Bool) {
-        guard let l = Library.content.lesson(id) else { return nil }
+        guard let l = Library.lesson(id) else { return nil }
         lesson = l; self.review = review
-        // 复习只做动手的部分，不再重看讲解
-        let hands = l.steps.filter { switch $0 { case .info, .tryKeys: false; default: true } }
-        steps = review && !hands.isEmpty ? hands : l.steps
+        // 学到一半时课包被平板更新，也继续用打开时的内容
+        let sheet = Library.sheets(for: id); self.sheet = sheet
+        steps = review ? l.reviewSteps : l.steps
+        // 曲谱用到时才解析，先在后台准备好
+        let keys = steps.compactMap { switch $0 { case .play(let p): p.score; case .info(let i): i.score; default: nil } }
+        Task.detached(priority: .userInitiated) { for k in Set(keys) { _ = try? sheet(k) } }
         index = review ? 0 : min(Store.shared.progress.lessons[id]?.currentStep ?? 0, steps.count - 1)
         weak var me: LessonView?
         back = ActionButton("上一步", symbol: "chevron.left") { me?.go(-1) }
@@ -43,12 +46,12 @@ final class LessonView: NSView, PlayerPage {
         let next: () -> Void = { [weak self] in self?.go(1) }, touch: () -> Void = { [weak self] in self?.clock.touch() }
         switch steps[index] {
         case .play(let s):
-            guard let sheet = try? Library.content.sheet(s.score) else { content.fill(OverlayView([wrapped("这一步的曲谱读不了"), primary("跳过", next)])); return }
+            guard let sheet = try? sheet(s.score) else { content.fill(OverlayView([wrapped("这一步的曲谱读不了"), primary("跳过", next)])); return }
             // 学识谱的阶段不一直亮键，否则会只看键盘不看谱
             let g = GuidedPlayView(sheet, Timeline.of(sheet), pieceID: nil, title: s.title, text: s.text, mode: s.mode, hands: s.hands, speed: s.speed, anyPitch: s.anyPitch, view: s.view,
-                                   hints: s.view == .staff ? .stuck : .always, passPercent: s.passPercent, onRun: { _ in touch() }, onDone: next)
+                                   hints: s.view == .staff ? .stuck : .always, passPercent: s.passPercent, range: sheet.range(of: s.measures), onRun: { _ in touch() }, onDone: next)
             guided = g; content.fill(g)
-        case .info(let s): step = InfoView(s, next)
+        case .info(let s): if let k = s.score, let m = try? sheet(k) { step = ScoreInfoView(s, m, next) } else { step = InfoView(s, next) }
         case .tryKeys(let s): step = TryKeysView(s, next)
         case .findKeys(let s): step = FindKeysView(s, next)
         case .readNotes(let s): step = ReadNotesView(title: s.title, pool: s.pool, count: s.count, hints: s.hints, done: next)
@@ -57,11 +60,12 @@ final class LessonView: NSView, PlayerPage {
     }
 
     private func ending() -> NSView {
-        let next = Library.content.next(after: lesson.id)
+        let next = Library.next(after: lesson.id)
         var views: [NSView] = [symbol("checkmark.circle.fill", 64, Palette.ok), big(review ? "复习完成" : "学会了：\(lesson.title)"),
                                wrapped(review ? "隔几天会再提醒你复习一次。" : "明天会安排一次简短的复习，帮你记牢。")]
         var buttons: [NSView] = [primary("完成") { PlayerWindowController.shared.close() }]
         if let next, !review { buttons.insert(ActionButton("接着学：\(next.title)") { if let v = LessonView(next.id, review: false) { PlayerWindowController.shared.show(v) } }, at: 0) }
+        if let p = lesson.piece { buttons.insert(ActionButton("分段细练") { PlayerWindowController.shared.close(); MainWindowController.shared.open(piece: p) }, at: 0) }
         views.append(row(buttons))
         return OverlayView(views)
     }
@@ -153,6 +157,36 @@ private final class InfoView: LessonStepView {
     required init?(coder: NSCoder) { fatalError() }
     @objc private func check(_ b: NSButton) { next.title = boxes.allSatisfy { $0.state == .on } ? "继续" : "知道了" }
     override func space() { done() }
+}
+
+/// 对着曲谱讲：左边讲解，右边曲谱，可以先听一听。
+private final class ScoreInfoView: LessonStepView {
+    private let c: PracticeController, score = PlayerWindowController.shared.scoreView, done: () -> Void
+    private var listen: ActionButton!
+    init(_ s: InfoStep, _ sheet: SheetMusic, _ done: @escaping () -> Void) {
+        let t = Timeline.of(sheet), c = PracticeController(sheet, t, pieceID: nil, mode: .listen, hands: Set(Hand.allCases), speed: 1, range: sheet.range(of: s.measures), hints: .off), store = Store.shared
+        self.c = c; self.done = done
+        super.init(frame: .zero)
+        listen = ActionButton("听一听", symbol: "play.fill") { c.toggle() }; listen.controlSize = .large
+        var words: [NSView] = [label(s.title, .largeTitle, bold: true)]
+        for t in s.text.components(separatedBy: "\n\n") { words.append(label(t, .title3)) }
+        for c in s.checks { let b = NSButton(checkboxWithTitle: c, target: nil, action: nil); b.font = .preferredFont(forTextStyle: .title3); words.append(b) }
+        words.append(row([listen, primary("继续", done)], spacing: 12))
+        // 讲解太长时可以滚动
+        let page = ScrollPage(maxWidth: 520); page.body.spacing = 14; for w in words { page.add(w) }
+        page.widthAnchor.constraint(equalToConstant: 380).isActive = true
+        let all = NSStackView(views: [page, score]); all.orientation = .horizontal; all.spacing = 0; all.distribution = .fill; score.setContentHuggingPriority(.init(1), for: .horizontal)
+        fill(all)
+        for v in [page, score] { v.heightAnchor.constraint(equalTo: all.heightAnchor).isActive = true }
+        c.draw = { [weak score] in score?.run($0) }
+        score.onReady = { [weak c] in c?.scoreReady() }; score.onMeasure = { _ in }
+        c.onChange = { [weak self] in guard let self else { return }; self.listen.title = self.c.playing ? "停下" : "听一听"; self.listen.image = NSImage(systemSymbolName: self.c.playing ? "pause.fill" : "play.fill", accessibilityDescription: nil) }
+        score.show(sheet, t, fingers: c.fingers(store.fingerMode), names: store.namesOnScore ? c.names(store.naming) : [:], scale: store.prefs.scoreScale)
+        input.onKey = { [weak self] _ in self?.onTouch(); return nil }
+    }
+    required init?(coder: NSCoder) { fatalError() }
+    override func space() { c.toggle() }
+    override func close() { super.close(); c.close(); score.onReady = {}; score.onMeasure = { _ in } }
 }
 
 private final class FindKeysView: LessonStepView {

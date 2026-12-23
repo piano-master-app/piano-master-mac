@@ -90,32 +90,6 @@ final class RingView: NSView {
     }
 }
 
-// MARK: 课程
-
-@MainActor
-final class LessonsPage: ScrollPage, MainPage {
-    init() { super.init() }
-    required init?(coder: NSCoder) { fatalError() }
-    func reload() {
-        let s = Store.shared, content = Library.content, done = s.doneLessons, all = content.allLessons
-        clear()
-        // 有基础的人从自己的起点往后学，前面的课随时可以回来看
-        let from = all.firstIndex { $0.id == s.level.firstLesson } ?? 0
-        let next = (all[from...].first { !done.contains($0.id) } ?? all.first { !done.contains($0.id) })?.id
-        add(column([label("入门课程", .largeTitle, bold: true), label("学会 \(s.learnedLessons.count) / \(all.count) 课。已经会的可以点右边的圆圈跳过。", .body, .secondaryLabelColor)], spacing: 4))
-        for (i, u) in content.units.enumerated() {
-            add(label("\(i + 1). \(u.title)", .title2, bold: true))
-            add(FlowView(u.lessons.map { l in
-                let ok = done.contains(l.id), now = l.id == next
-                let mark = ActionButton("", symbol: ok ? "checkmark.circle.fill" : "circle", tip: ok ? "取消已会" : "标为已会") { s.skipLesson(l.id, !ok) }
-                mark.isBordered = false; mark.contentTintColor = ok ? Palette.ok : .tertiaryLabelColor
-                let text = column([oneLine(label(l.title, .body, bold: true)), oneLine(label(l.goal, .callout, .secondaryLabelColor))], spacing: 2)
-                return CardView(row([symbol(now ? "play.circle.fill" : "graduationcap", 20, now ? Palette.amber : ok ? Palette.ok : .tertiaryLabelColor), text, spacer(), mark], spacing: 12), border: now ? Palette.amber : nil, name: l.title) { Practice.lesson(l.id) }
-            }, gap: 12, minItemWidth: 290))
-        }
-    }
-}
-
 // MARK: 识谱练习
 
 @MainActor
@@ -203,7 +177,7 @@ final class PiecePage: ScrollPage, MainPage {
 
     /// 按学过的课，估计现在弹到几级难度不吃力。
     private var comfortable: Int {
-        let s = Store.shared, n = s.doneLessons.count + (s.level == .zero ? 0 : s.level == .some ? 7 : 16)
+        let s = Store.shared, n = Library.content.allLessons.filter { s.doneLessons.contains($0.id) }.count + (s.level == .zero ? 0 : s.level == .some ? 7 : 16)
         return n < 8 ? 2 : n < 16 ? 3 : n < 23 ? 4 : 6
     }
 
@@ -251,7 +225,7 @@ final class RecordsPage: ScrollPage, MainPage {
         clear()
         add(label("练习记录", .largeTitle, bold: true))
         func tile(_ v: String, _ n: String) -> NSView { CardView(column([label(v, .title1, bold: true), label(n, .body, .secondaryLabelColor)], spacing: 4), inset: 16) }
-        add(FlowView([tile("\(s.streak) 天", "连续练习"), tile(total >= 60 ? "\(total / 60) 小时 \(total % 60) 分" : "\(total) 分钟", "累计练习"), tile("\(learned.count) / \(all.count)", "学会的课"), tile("\(learnedPieces) 首", "完整学会的曲子")], gap: 12, minItemWidth: 190))
+        add(FlowView([tile("\(s.streak) 天", "连续练习"), tile(total >= 60 ? "\(total / 60) 小时 \(total % 60) 分" : "\(total) 分钟", "累计练习"), tile("\(all.filter { learned.contains($0.id) }.count) / \(all.count)", "入门课程"), tile("\(learnedPieces) 首", "完整学会的曲子")], gap: 12, minItemWidth: 190))
         let bars = DailyBars(), weeks = WeeksView()
         bars.heightAnchor.constraint(equalToConstant: 210).isActive = true
         weeks.heightAnchor.constraint(equalToConstant: 210).isActive = true; weeks.widthAnchor.constraint(equalToConstant: 280).isActive = true

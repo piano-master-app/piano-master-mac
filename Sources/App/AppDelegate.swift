@@ -1,4 +1,5 @@
 import AppKit
+import PracticeKit
 import ScoreKit
 import UserNotifications
 
@@ -19,6 +20,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         #endif
         UNUserNotificationCenter.current().delegate = self
         MainActor.assumeIsolated { Store.shared.startIfNeeded(); applyVolume(); Store.shared.observe { [weak self] in self?.applyVolume(); Reminder.refresh() }; Reminder.refresh(); MidiHub.shared.start() }
+    }
+
+    /// 在访达里双击：课包导入到课程，曲谱照旧打开修改窗口。
+    func application(_ a: NSApplication, open urls: [URL]) {
+        MainActor.assumeIsolated {
+            let packs = urls.filter { $0.pathExtension.lowercased() == CoursePack.fileExtension }
+            if !packs.isEmpty { MainWindowController.shared.importFiles(packs) }
+            for u in urls where !packs.contains(u) { NSDocumentController.shared.openDocument(withContentsOf: u, display: true) { _, _, e in if let e { NSApp.presentError(e) } } }
+        }
     }
 
     /// 启动时没有要打开的文件、或点程序坞图标时没有窗口：显示主窗口，第一次用先做引导。

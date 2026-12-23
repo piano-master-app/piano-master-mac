@@ -140,7 +140,11 @@ final class Store {
 
     struct Entry: Identifiable { var id: String; var record: ItemRecord; var ready: Bool }
 
-    var entries: [Entry] {
+    /// 曲谱，不含课包。
+    var entries: [Entry] { all.filter { $0.record.ext != CoursePack.fileExtension } }
+    /// 课包，按加入的先后。
+    var courses: [Entry] { all.filter { $0.record.ext == CoursePack.fileExtension && $0.ready }.reversed() }
+    private var all: [Entry] {
         state.items.filter { !$0.value.deleted }.map { Entry(id: $0.key, record: $0.value, ready: local.have[$0.key] != nil) }.sorted { ($0.record.addedAt, $0.id) > ($1.record.addedAt, $1.id) }
     }
 
@@ -164,11 +168,29 @@ final class Store {
     /// 导入外部文件，解析成功才入库。返回编号。
     @discardableResult
     func importFile(_ from: URL) throws -> String {
-        let data = try Data(contentsOf: from), sheet = try ScoreImporter.load(data, fileName: from.lastPathComponent)
+        let data = try Data(contentsOf: from)
+        if CoursePack.matches(data) { return try putCourse(data) }
+        let sheet = try ScoreImporter.load(data, fileName: from.lastPathComponent)
         guard !Timeline.of(sheet).steps.isEmpty else { throw ScoreFormatError("这份曲谱里没有可以弹奏的音符") }
         let id = UUID().uuidString.lowercased(), p = try? ScorePackage(data)
         add(id, data: data, ext: from.pathExtension.lowercased(), title: [p?.title ?? "", sheet.title, from.deletingPathExtension().lastPathComponent].first { !$0.isEmpty }!, composer: [p?.composer ?? "", sheet.composer].first { !$0.isEmpty } ?? "")
         return id
+    }
+
+    /// 存入课包，逐份检查过才入库。编号相同就是更新，学习进度保留。
+    @discardableResult
+    func putCourse(_ data: Data) throws -> String {
+        let p = try CoursePack.read(data); try p.verify()
+        if p.id == Content.builtinCourse { throw ScoreFormatError("这就是应用自带的入门课程，不用再导入") }
+        let old = state.items[p.id]
+        if let old, !old.deleted, old.ext != CoursePack.fileExtension { throw ScoreFormatError("课包的编号和一份曲谱重复了") }
+        var r = ItemRecord()
+        r.title = p.title; r.composer = p.info.author; r.ext = CoursePack.fileExtension; r.difficulty = 1; r.measures = p.lessons.count; r.sha = sha256Hex(data)
+        r.updatedAt = stamp(old?.updatedAt ?? 0); r.addedAt = old.flatMap { $0.deleted ? nil : $0.addedAt } ?? r.updatedAt
+        try data.write(to: library.appendingPathComponent("\(p.id).\(r.ext)"), options: .atomic)
+        state.items[p.id] = r; local.have[p.id] = r.sha
+        saveLocal(); changed()
+        return p.id
     }
 
     private func add(_ id: String, data: Data, ext: String, title: String, composer: String, score: Score? = nil) {

@@ -176,7 +176,8 @@ final class VectorTests: XCTestCase {
             let plan = DailyPlan.build(
                 level: level, minutes: r["minutes"] as! Int, today: r["today"] as! Int, done: done,
                 learned: (r["learned"] as! [[Any]]).map { Learned(lesson: $0[0] as! String, day: $0[1] as! Int, round: $0[2] as! Int) },
-                pieces: (r["pieces"] as! [[String]]).map { (id: $0[0], title: $0[1], next: $0[2]) }, lessons: content.lessons)
+                pieces: (r["pieces"] as! [[String]]).map { (id: $0[0], title: $0[1], next: $0[2]) }, lessons: content.lessons,
+                courses: (r["courses"] as! [[String]]).map { CourseNext(lesson: $0[0], title: $0[1], course: $0[2]) })
             check("计划 \(i)", r["plan"], plan.map { [$0.kind.name, $0.target, $0.title, $0.reason, $0.minutes, $0.key] as [Any?] })
             check("下一课 \(i)", r["next"], DailyPlan.nextLessons(level: level, done: done, lessons: content.lessons).prefix(3).map(\.id))
         }

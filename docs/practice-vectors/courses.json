@@ -1,0 +1,811 @@
+{
+    "packs": [
+        {
+            "name": "完整",
+            "data": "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",
+            "info": [
+                "6f0d8a52-3c1b-4f7e-8a90-2b7c5d1e4f36",
+                "样例课包",
+                "某人",
+                "简介",
+                "公版",
+                [
+                    "第一章",
+                    "第二章"
+                ]
+            ],
+            "lessons": [
+                {
+                    "id": "6f0d8a52-3c1b-4f7e-8a90-2b7c5d1e4f36:1",
+                    "title": "小星星",
+                    "goal": "连贯",
+                    "piece": "6f0d8a52-3c1b-4f7e-8a90-2b7c5d1e4f36:1",
+                    "review": [
+                        "后四小节",
+                        "太快"
+                    ],
+                    "steps": [
+                        [
+                            "info",
+                            "讲解",
+                            "甲\n\n乙",
+                            [
+                                [
+                                    60,
+                                    "1",
+                                    "RIGHT"
+                                ],
+                                [
+                                    48,
+                                    "5",
+                                    "LEFT"
+                                ]
+                            ],
+                            [
+                                60,
+                                64
+                            ],
+                            "POSTURE",
+                            [
+                                "放松"
+                            ],
+                            null,
+                            null
+                        ],
+                        [
+                            "play",
+                            "听",
+                            "听一遍",
+                            [
+                                "RIGHT",
+                                "LEFT"
+                            ],
+                            "LISTEN",
+                            0,
+                            80,
+                            "STAFF",
+                            1.0,
+                            null,
+                            [
+                                "小星星",
+                                "民歌",
+                                64,
+                                null
+                            ]
+                        ],
+                        [
+                            "play",
+                            "右手",
+                            "",
+                            [
+                                "RIGHT"
+                            ],
+                            "WAIT",
+                            0,
+                            85,
+                            "STAFF",
+                            1.0,
+                            null,
+                            [
+                                "小星星",
+                                "民歌",
+                                64,
+                                null
+                            ]
+                        ],
+                        [
+                            "play",
+                            "后四小节",
+                            "",
+                            [
+                                "RIGHT",
+                                "LEFT"
+                            ],
+                            "TEMPO",
+                            0,
+                            80,
+                            "BOTH",
+                            0.7,
+                            [
+                                9,
+                                12
+                            ],
+                            [
+                                "小星星",
+                                "民歌",
+                                64,
+                                [
+                                    8,
+                                    11
+                                ]
+                            ]
+                        ],
+                        [
+                            "play",
+                            "太快",
+                            "",
+                            [
+                                "RIGHT",
+                                "LEFT"
+                            ],
+                            "TEMPO",
+                            0,
+                            100,
+                            "STAFF",
+                            2.0,
+                            null,
+                            [
+                                "小星星",
+                                "民歌",
+                                64,
+                                null
+                            ]
+                        ]
+                    ]
+                },
+                {
+                    "id": "6f0d8a52-3c1b-4f7e-8a90-2b7c5d1e4f36:b.2_x-y",
+                    "title": "基本功",
+                    "goal": "",
+                    "piece": null,
+                    "review": [
+                        "找",
+                        "读"
+                    ],
+                    "steps": [
+                        [
+                            "tryKeys",
+                            "按",
+                            "随便",
+                            50
+                        ],
+                        [
+                            "tryKeys",
+                            "按",
+                            "",
+                            6
+                        ],
+                        [
+                            "findKeys",
+                            "找",
+                            [
+                                [
+                                    "D",
+                                    62,
+                                    1
+                                ],
+                                [
+                                    "",
+                                    61,
+                                    0
+                                ]
+                            ]
+                        ],
+                        [
+                            "readNotes",
+                            "读",
+                            [
+                                60,
+                                62,
+                                64
+                            ],
+                            4,
+                            1
+                        ]
+                    ]
+                },
+                {
+                    "id": "6f0d8a52-3c1b-4f7e-8a90-2b7c5d1e4f36:3",
+                    "title": "热十字面包",
+                    "goal": "",
+                    "piece": "6f0d8a52-3c1b-4f7e-8a90-2b7c5d1e4f36:2",
+                    "review": [
+                        ""
+                    ],
+                    "steps": [
+                        [
+                            "info",
+                            "",
+                            "看第 2 到 3 小节",
+                            [],
+                            [],
+                            null,
+                            [],
+                            [
+                                "b",
+                                [
+                                    1,
+                                    2
+                                ]
+                            ],
+                            [
+                                2,
+                                3
+                            ]
+                        ],
+                        [
+                            "info",
+                            "",
+                            "没有这份曲谱",
+                            [],
+                            [],
+                            null,
+                            [],
+                            null,
+                            [
+                                1,
+                                1
+                            ]
+                        ],
+                        [
+                            "play",
+                            "",
+                            "",
+                            [
+                                "RIGHT",
+                                "LEFT"
+                            ],
+                            "WAIT",
+                            1,
+                            80,
+                            "STAFF",
+                            1.0,
+                            null,
+                            [
+                                "b",
+                                "",
+                                17,
+                                null
+                            ]
+                        ]
+                    ]
+                }
+            ],
+            "next": "6f0d8a52-3c1b-4f7e-8a90-2b7c5d1e4f36:b.2_x-y",
+            "explanations": [
+                "甲\n\n乙",
+                "",
+                "看第 2 到 3 小节"
+            ],
+            "explained": [
+                [
+                    [
+                        {
+                            "type": "info",
+                            "title": "讲解",
+                            "text": "新的讲解",
+                            "keys": [
+                                {
+                                    "midi": 60,
+                                    "label": "1"
+                                },
+                                {
+                                    "midi": 48,
+                                    "label": "5",
+                                    "hand": "LEFT"
+                                },
+                                {
+                                    "midi": 5
+                                }
+                            ],
+                            "staff": [
+                                60,
+                                200,
+                                64
+                            ],
+                            "picture": "POSTURE",
+                            "checks": [
+                                "放松"
+                            ],
+                            "note": "保留"
+                        },
+                        {
+                            "type": "video",
+                            "url": "x"
+                        },
+                        {
+                            "type": "play",
+                            "title": "听",
+                            "text": "听一遍",
+                            "score": "1",
+                            "mode": "LISTEN"
+                        },
+                        {
+                            "type": "play",
+                            "title": "右手",
+                            "score": "1",
+                            "hands": [
+                                "RIGHT"
+                            ],
+                            "passPercent": 85
+                        },
+                        {
+                            "type": "play",
+                            "title": "后四小节",
+                            "score": "1",
+                            "mode": "TEMPO",
+                            "speed": 0.7,
+                            "measures": [
+                                9,
+                                12
+                            ],
+                            "view": "BOTH"
+                        },
+                        {
+                            "type": "play",
+                            "title": "太快",
+                            "score": "1",
+                            "mode": "TEMPO",
+                            "speed": 9,
+                            "passPercent": 300,
+                            "measures": [
+                                4,
+                                2
+                            ],
+                            "view": "??"
+                        },
+                        {
+                            "type": "play",
+                            "title": "没有这份曲谱",
+                            "score": "9"
+                        }
+                    ],
+                    [
+                        {
+                            "type": "info",
+                            "title": "讲解",
+                            "text": "新的讲解"
+                        },
+                        {
+                            "type": "tryKeys",
+                            "title": "按",
+                            "text": "随便",
+                            "count": 900
+                        },
+                        {
+                            "type": "tryKeys",
+                            "title": "按"
+                        },
+                        {
+                            "type": "findKeys",
+                            "title": "找",
+                            "prompts": [
+                                {
+                                    "text": "D",
+                                    "midi": 62,
+                                    "anyOctave": true
+                                },
+                                {
+                                    "text": "坏",
+                                    "midi": 0
+                                },
+                                {
+                                    "midi": 61
+                                }
+                            ]
+                        },
+                        {
+                            "type": "findKeys",
+                            "title": "空",
+                            "prompts": []
+                        },
+                        {
+                            "type": "readNotes",
+                            "title": "读",
+                            "pool": [
+                                60,
+                                62,
+                                64
+                            ],
+                            "count": 4,
+                            "hints": true
+                        },
+                        {
+                            "type": "readNotes",
+                            "title": "只有一个音",
+                            "pool": [
+                                60,
+                                60
+                            ]
+                        }
+                    ],
+                    [
+                        {
+                            "type": "info",
+                            "text": "新的讲解",
+                            "score": "2",
+                            "measures": [
+                                2,
+                                3
+                            ]
+                        },
+                        {
+                            "type": "info",
+                            "text": "没有这份曲谱",
+                            "score": "9",
+                            "measures": [
+                                1,
+                                1
+                            ]
+                        },
+                        {
+                            "type": "play",
+                            "score": "2",
+                            "anyPitch": true
+                        }
+                    ]
+                ],
+                [
+                    [
+                        {
+                            "type": "info",
+                            "title": "讲解",
+                            "text": "",
+                            "keys": [
+                                {
+                                    "midi": 60,
+                                    "label": "1"
+                                },
+                                {
+                                    "midi": 48,
+                                    "label": "5",
+                                    "hand": "LEFT"
+                                },
+                                {
+                                    "midi": 5
+                                }
+                            ],
+                            "staff": [
+                                60,
+                                200,
+                                64
+                            ],
+                            "picture": "POSTURE",
+                            "checks": [
+                                "放松"
+                            ],
+                            "note": "保留"
+                        },
+                        {
+                            "type": "video",
+                            "url": "x"
+                        },
+                        {
+                            "type": "play",
+                            "title": "听",
+                            "text": "听一遍",
+                            "score": "1",
+                            "mode": "LISTEN"
+                        },
+                        {
+                            "type": "play",
+                            "title": "右手",
+                            "score": "1",
+                            "hands": [
+                                "RIGHT"
+                            ],
+                            "passPercent": 85
+                        },
+                        {
+                            "type": "play",
+                            "title": "后四小节",
+                            "score": "1",
+                            "mode": "TEMPO",
+                            "speed": 0.7,
+                            "measures": [
+                                9,
+                                12
+                            ],
+                            "view": "BOTH"
+                        },
+                        {
+                            "type": "play",
+                            "title": "太快",
+                            "score": "1",
+                            "mode": "TEMPO",
+                            "speed": 9,
+                            "passPercent": 300,
+                            "measures": [
+                                4,
+                                2
+                            ],
+                            "view": "??"
+                        },
+                        {
+                            "type": "play",
+                            "title": "没有这份曲谱",
+                            "score": "9"
+                        }
+                    ],
+                    [
+                        {
+                            "type": "tryKeys",
+                            "title": "按",
+                            "text": "随便",
+                            "count": 900
+                        },
+                        {
+                            "type": "tryKeys",
+                            "title": "按"
+                        },
+                        {
+                            "type": "findKeys",
+                            "title": "找",
+                            "prompts": [
+                                {
+                                    "text": "D",
+                                    "midi": 62,
+                                    "anyOctave": true
+                                },
+                                {
+                                    "text": "坏",
+                                    "midi": 0
+                                },
+                                {
+                                    "midi": 61
+                                }
+                            ]
+                        },
+                        {
+                            "type": "findKeys",
+                            "title": "空",
+                            "prompts": []
+                        },
+                        {
+                            "type": "readNotes",
+                            "title": "读",
+                            "pool": [
+                                60,
+                                62,
+                                64
+                            ],
+                            "count": 4,
+                            "hints": true
+                        },
+                        {
+                            "type": "readNotes",
+                            "title": "只有一个音",
+                            "pool": [
+                                60,
+                                60
+                            ]
+                        }
+                    ],
+                    [
+                        {
+                            "type": "info",
+                            "text": "没有这份曲谱",
+                            "score": "9",
+                            "measures": [
+                                1,
+                                1
+                            ]
+                        },
+                        {
+                            "type": "play",
+                            "score": "2",
+                            "anyPitch": true
+                        }
+                    ]
+                ]
+            ]
+        },
+        {
+            "name": "不是压缩包",
+            "data": "aGVsbG8=",
+            "error": "这不是课包文件"
+        },
+        {
+            "name": "没有课程内容",
+            "data": "UEsDBBQACAgIANRNKSsAAAAAAAAAAAAAAAARAAAAc2NvcmVzL2EubXVzaWN4bWzVml93myAYxu/3KXK8t8Z/aXMOoWdnW3u7i+0DGEMSThUzxXT59gPUiW+22iSngfSiQQR8XuTxJwJ6/J1nkz0pK1qwhePfTZ0JYWmxomyzcH7+eHIfnEf8CVVpURJ3l5T8lVakrxCJChjJfDejFcdawQldLZzvfneaJTnByNPTfdnuRNPGsHZOkqouyYTV+ZKUQqPISzgv6bLmpMJoRfdUiqmwP50+TJHXZ6AXcsBoTdd8W2Fxpk0hT+VzKlUsScIrHCGvSahjlx92pMtrDpDXFK94shdXDYT6JoXSjKwH4iq6YfhZFJC/KKOMyOLqF3myNKgTdHWeBnUiUMcbBl2SlIsgJ7ssSUlOGF84ybLYE0c72UrPCS8LVnTRujWjHP+qRS+Tso1RZaEdKd2cMnEJPJ+JW9IfIk9rxIMXEF2xXmNf9YlIoKqo2WrCSb4rFs58djeVf46n18SIFZyou8zUEKI83cqWyA5/kQ2JX1Skso9lT7Qpoakpt6rLRDXT3fPuGO0LmhKppUkgpfBvsP/WK6So2qJjOUm3jKZJJscN25BS/JMl+wPRSF/G06rKNNHj8k3HdaQoAIqebevp6LyeDk3H1SpaJulLvdMaj6ZhMGjc64r04qORYRK+If6o/UZzPBT/ui0yMpQevPuWxKfcEq99WgtkwOe2HHt90DEI+rNtI/GksPu4ZqbjOlJ0f4E3gqk/G1e0TbL1RxjjASh/OsEY/1Eejyl/vy+C8wbI/AK3Xx7UuE3DgU19yGZ4D4z79Exi+BDOVw/sWBKk8zfzkiBYTUk66/nhQ7Je9wFy3JsQerZ5Pxp6H7Lsq/nxCGFmgSRIqVPe8s3y1Ycsgq8GZgF75qwrGJtOmnZZPHBZAEFk3ZzszDfhwPhk81gSxJl56AdjjLKasIEVRNP0QGQZIf4b3p8NvQ9xZv6NL4A4s0ASxNQp0DdL2NAKFml6xmBj2h/3A3+E9iEktOVToybJFoRokiAXbopqIaSIaddCTNhGtYeha+1DSAgRYl5SBNFwO1SLxha2ruyPaAwTpv0xH/gjgggxvy4Yja1BGZAEEWLdvPjML88RpMttLVZCFl15tXLcbGrJQhMMaWR+RS6CNDIvKYY0up1VwnhsJefKNIohjWz7/qiWvjS99n0Ui+2b0cQQR+bfIGMIkptanIutmNRoesbWcYzbFmygueSr2McMyNklU5oPknTJHjyzXJtZMavR9IxNW66iZ5mUclfsJCtS1dLCKelmyx11xq34ISM4kznuliT7g+zYLlul2y21vc28dv/xcIcz/gNQSwcIeVQBtMwDAAAZLQAAUEsBAhQAFAAICAgA1E0pK3lUAbTMAwAAGS0AABEAAAAAAAAAAAAAAAAAAAAAAHNjb3Jlcy9hLm11c2ljeG1sUEsFBgAAAAABAAEAPwAAAAsEAAAAAA==",
+            "error": "这不是课包文件"
+        },
+        {
+            "name": "截断",
+            "data": "UEsDBBQACAgIANRNKSsAAAAAAAAAAAAAAAAIAAAAbWltZXR5cGVLLCjIyUxOLMnMz9Mvy0vRK8hMzMvPTSwuSS3SS84vLSpO1a7KLAAAUEsHCHaF3xcoAAAAJgAAAFBLAwQUAAgICADUTSkrAAAAAAAAAAAAAAAACwAAAGNvdXJzZS5qc29ujVVrT9NgFP7ur1jezx223QXGFxIjCvECkflJFtO1b6Vxa5e2wy1kCWpIGBeHiUYREG+JEcdFMFFH3P5M25V/4TldYS03tyzL+vS8z3nO9Z0hsqbnBZMMcgxRJDJIkjIrDQgJPhoTuWw0LvfT6ICQYqN8tl9MSByNy7EkYYipmDkK5s6HX1Zz0d1t2ktzAAtFc0rTEd9csRoNRLJaEehJe2fWOlwEQNSppJgGQPZcvV2dBygnmBQOzZAS6KgwVyLehxRVz+7BzIm3dr1u/Z5tf/+Ah6hhaCq+9+0jkZlOCFxAn71Xc95uwhewR5qQA8htvXd/7sIzLZm6QAZNvUgZYpi0ECJDOrNcQBJFlbUAp7uz7379jAAwoKpX+5PqpGr9WQXsMS13NOcVSSGDSRbDy9Kcp6vCHOPxgS6egGNTgorSbw/fSAesEpUMKhNkGSiBimdZJhkHrKCIZlFHMeNjE+n794YxsVNUfIy+ifOq6Ww0CdipmolGVmuj/XqVnKQ2FN20IlEMr6ijmNIFVoWcUA7mdaXeTQA8QFmOni4DZIiapwuLkNck/Ht7dCI9fLdH3tqBU108xYPJ8QK7N3pzJI1xFQTDGKe6SFXwP5DoUfILe20NGsJdeHa+0PTwnfExfFWgFKrB9vXDKyoYkGl0n2I4HnxPK/QJGF8bS4/0GNOXLbv1vSeXqVOhxaDgQQlxJqBgaKg3/87+R2e96rZWrcO/ztq+u/cjoCVFKpkAiz9C2T7+YSkaCmKz4azX7QUcpMtmxdTLt3AEAu6Xqt1WOXpXs5ot7FatiAGmWBbb/dLD5wcpK6p02rjahKeCruULx4uj4/U6JrwzjzysJLU8JprCNO3Mvuffb+SN2okl2x3DJIc5usxz+1sj5DlzvmadCtJdGMngUXf3EI9qWq4z46DQG3E/QXFof0VF0hOtF3PZtS2oNMyi9XvraPMgzMtmKplgrcNrtbF0eq36rRALhvl8215+am+/Odr41Fn4x61wZlf6q3F9EcgjfMSe34vEImeGjyeh9uaZWDDRYa7/tHGIiGO4IJE/EEGv0ATjiilO+Xn1cuNbGHgVcfgjK17YHfSq0JcvGopYyucuuGBEKL9mUO/+23vpbC9B64KzM0TZLlGlUvkHUEsHCLzkAChXAwAAhAcAAFBLAwQUAAgICADUTSkrAAAAAAAAAAAAAAAAEQAAAHNjb3Jlcy9hLm11c2ljeG1s1Zpfd5sgGMbv9ylyvLfGf2lzDqFnZ1t7u4vtAxhDEk4VM8V0+fYD1Ilvttokp4H0okEEfF7k8ScCevydZ5M9KStasIXj302dCWFpsaJss3B+/nhyH5xH/AlVaVESd5eU/JVWpK8QiQoYyXw3oxXHWsEJXS2c7353miU5wcjT033Z7kTTxrB2TpKqLsmE1fmSlEKjyEs4L+my5qTCaEX3VIqpsD+dPkyR12egF3LAaE3XfFthcaZNIU/lcypVLEnCKxwhr0moY5cfdqTLaw6Q1xSveLIXVw2E+iaF0oysB+IqumH4WRSQvyijjMji6hd5sjSoE3R1ngZ1IlDHGwZdkpSLICe7LElJThhfOMmy2BNHO9lKzwkvC1Z00bo1oxz/qkUvk7KNUWWhHSndnDJxCTyfiVvSHyJPa8SDFxBdsV5jX/WJSKCqqNlqwkm+KxbOfHY3lX+Op9fEiBWcqLvM1BCiPN3KlsgOf5ENiV9UpLKPZU+0KaGpKbeqy0Q1093z7hjtC5oSqaVJIKXwb7D/1iukqNqiYzlJt4ymSSbHDduQUvyTJfsD0UhfxtOqyjQ=",
+            "error": "课包文件不完整"
+        },
+        {
+            "name": "内容不是 JSON",
+            "data": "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",
+            "error": "课包内容读不了"
+        },
+        {
+            "name": "缺少编号",
+            "data": "UEsDBBQACAgIANRNKSsAAAAAAAAAAAAAAAAIAAAAbWltZXR5cGVLLCjIyUxOLMnMz9Mvy0vRK8hMzMvPTSwuSS3SS84vLSpO1a7KLAAAUEsHCHaF3xcoAAAAJgAAAFBLAwQUAAgICADUTSkrAAAAAAAAAAAAAAAACwAAAGNvdXJzZS5qc29uq1YqySzJSVWyUno+ZZOSjlJpXmZJsZJVdGwtAFBLBwjIETTPHAAAABoAAABQSwMEFAAICAgA1E0pKwAAAAAAAAAAAAAAABEAAABzY29yZXMvYS5tdXNpY3htbNWaX3ebIBjG7/cpcry3xn9pcw6hZ2dbe7uL7QMYQxJOFTPFdPn2A9SJb7baJKeB9KJBBHxe5PEnAnr8nWeTPSkrWrCF499NnQlhabGibLNwfv54ch+cR/wJVWlREneXlPyVVqSvEIkKGMl8N6MVx1rBCV0tnO9+d5olOcHI09N92e5E08awdk6Sqi7JhNX5kpRCo8hLOC/psuakwmhF91SKqbA/nT5MkddnoBdywGhN13xbYXGmTSFP5XMqVSxJwiscIa9JqGOXH3aky2sOkNcUr3iyF1cNhPomhdKMrAfiKrph+FkUkL8oo4zI4uoXebI0qBN0dZ4GdSJQxxsGXZKUiyAnuyxJSU4YXzjJstgTRzvZSs8JLwtWdNG6NaMc/6pFL5OyjVFloR0p3ZwycQk8n4lb0h8iT2vEgxcQXbFeY1/1iUigqqjZasJJvisWznx2N5V/jqfXxIgVnKi7zNQQojzdypbIDn+RDYlfVKSyj2VPtCmhqSm3qstENdPd8+4Y7QuaEqmlSSCl8G+w/9YrpKjaomM5SbeMpkkmxw3bkFL8kyX7A9FIX8bTqso00ePyTcd1pCgAip5t6+novJ4OTcfVKlom6Uu90xqPpmEwaNzrivTio5FhEr4h/qj9RnM8FP+6LTIylB68+5bEp9wSr31aC2TA57Yce33QMQj6s20j8aSw+7hmpuM6UnR/gTeCqT8bV7RNsvVHGOMBKH86wRj/UR6PKX+/L4LzBsj8ArdfHtS4TcOBTX3IZngPjPv0TGL4EM5XD+xYEqTzN/OSIFhNSTrr+eFDsl73AXLcmxB6tnk/Gnofsuyr+fEIYWaBJEipU97yzfLVhyyCrwZmAXvmrCsYm06adlk8cFkAQWTdnOzMN+HA+GTzWBLEmXnoB2OMspqwgRVE0/RAZBkh/hvenw29D3Fm/o0vgDizQBLE1CnQN0vY0AoWaXrGYGPaH/cDf4T2ISS05VOjJskWhGiSIBduimohpIhp10JM2Ea1h6Fr7UNICBFiXlIE0XA7VIvGFrau7I9oDBOm/TEf+COCCDG/LhiNrUEZkAQRYt28+MwvzxGky20tVkIWXXm1ctxsaslCEwxpZH5FLoI0Mi8phjS6nVXCeGwl58o0iiGNbPv+qJa+NL32fRSL7ZvRxBBH5t8gYwiSm1qci62Y1Gh6xtZxjNsWbKC55KvYxwzI2SVTmg+SdMkePLNcm1kxq9H0jE1brqJnmZRyV+wkK1LV0sIp6WbLHXXGrfghIziTOe6WJPuD7NguW6XbLbW9zbx2//FwhzP+A1BLBwh5VAG0zAMAABktAABQSwMEFAAICAgA1E0pKwAAAAAAAAAAAAAAABEAAABzY29yZXMvYi5tdXNpY3htbM1XzXLbIBC+9yk03BUk2XHsGUwO/bv20D4AllcWUwlUQEr99gUkxZLSies6GcsHsyy7y/cti9eQx99lETSgNJdii+K7CAUgUrnn4rBFP75/CdfokX4gOpUKwoop88Q1nByW1oESpw8Lrg0dGAZ8v0Xf4n5ZsBIowUP5ZNsvtDHG3iUwXSsIRF3uQFmMVseMUXxXG9CU7HnDHRhN4yhaRwSfFOQnHCnJeGZyTe1KJxHs9YY7FDtgRtMlwa3g56E5VtDr2gnBrbk2rLG7xhZ9K5G0gGwETvODoF+tgRtJwQXQhGA/Euys7TAmoCA1FnBQFSyFEoTZIraTDaDBYgejBKOkkD3ysBbc0F+1zRioDq9XkQpUWHJht6AbS30wJXgQBE83sLSyrONnBaJlLfaBgbKSW7SJ7iL3QXjoSYmQBvyJCV8O3KS5iwQV/ewC2ZHI1OXLJbWTLKbWbl8r5sMkUbxy59fPSSN5Cg5LKxCPMGdFZk/jr2AtDu9qs2ogzQVPWeEKQBxA2S+6cDXQT2yQkw0euDoZhqTiCalPsyKVXEIKd9fJ3unpxUrQkHMy4fzxAs7LaJGc5/yUywL+l3T8RqQXI9KLm1bvi7pb3rTuzidvOUre/W0r5jzc+xHc1RVw+07zOtznn+V/PO6H2SFazw7RZiaIXimz1ajM4mlHvOQSv08O42v62TtBmrabGUCaNoNbQXql1B7GpTbtFzduX/G0I8ytf63H6bumI7xdA9sx5d4KQSFTH2qLFD/kBvmVUJtjAbRwmjAH1hztn/5ntZe7h8aJNe5eWOM3HP0DUEsHCGESPNJdAgAA+w0AAFBLAQIUABQACAgIANRNKSt2hd8XKAAAACYAAAAIAAAAAAAAAAAAAAAAAAAAAABtaW1ldHlwZVBLAQIUABQACAgIANRNKSvIETTPHAAAABoAAAALAAAAAAAAAAAAAAAAAF4AAABjb3Vyc2UuanNvblBLAQIUABQACAgIANRNKSt5VAG0zAMAABktAAARAAAAAAAAAAAAAAAAALMAAABzY29yZXMvYS5tdXNpY3htbFBLAQIUABQACAgIANRNKSthEjzSXQIAAPsNAAARAAAAAAAAAAAAAAAAAL4EAABzY29yZXMvYi5tdXNpY3htbFBLBQYAAAAABAAEAO0AAABaBwAAAAA=",
+            "error": "课包内容读不了"
+        },
+        {
+            "name": "版本太新",
+            "data": "UEsDBBQACAgIANRNKSsAAAAAAAAAAAAAAAAIAAAAbWltZXR5cGVLLCjIyUxOLMnMz9Mvy0vRK8hMzMvPTSwuSS3SS84vLSpO1a7KLAAAUEsHCHaF3xcoAAAAJgAAAFBLAwQUAAgICADUTSkrAAAAAAAAAAAAAAAACwAAAGNvdXJzZS5qc29uZY5LCsIwFACvIm/dqq2/2quIizRNINA0pUlBKVm6E8SdOy+g6FYQb2P1GL62gookhDCZN6QErnJJDIS+AyKGEMa8Hwdk5LsD6kXukE+YG5Bp3/WjCR3FHhvywRgcMMIkDPX7eXNfrxAUqTAawlkJCdNape29SXpf/uNw6Hid5+mGTBuWtZpZZvVjlpDld/t6qS2qctZU7Lxeb4KDJTI8uGjslvZIVxZa0IVMfn9Z7fa4kVElM6VZjrg6b6vjGqwD/n8o+oSstS9QSwcICwAovcgAAAApAQAAUEsDBBQACAgIANRNKSsAAAAAAAAAAAAAAAARAAAAc2NvcmVzL2EubXVzaWN4bWzVml93myAYxu/3KXK8t8Z/aXMOoWdnW3u7i+0DGEMSThUzxXT59gPUiW+22iSngfSiQQR8XuTxJwJ6/J1nkz0pK1qwhePfTZ0JYWmxomyzcH7+eHIfnEf8CVVpURJ3l5T8lVakrxCJChjJfDejFcdawQldLZzvfneaJTnByNPTfdnuRNPGsHZOkqouyYTV+ZKUQqPISzgv6bLmpMJoRfdUiqmwP50+TJHXZ6AXcsBoTdd8W2Fxpk0hT+VzKlUsScIrHCGvSahjlx92pMtrDpDXFK94shdXDYT6JoXSjKwH4iq6YfhZFJC/KKOMyOLqF3myNKgTdHWeBnUiUMcbBl2SlIsgJ7ssSUlOGF84ybLYE0c72UrPCS8LVnTRujWjHP+qRS+Tso1RZaEdKd2cMnEJPJ+JW9IfIk9rxIMXEF2xXmNf9YlIoKqo2WrCSb4rFs58djeVf46n18SIFZyou8zUEKI83cqWyA5/kQ2JX1Skso9lT7Qpoakpt6rLRDXT3fPuGO0LmhKppUkgpfBvsP/WK6So2qJjOUm3jKZJJscN25BS/JMl+wPRSF/G06rKNNHj8k3HdaQoAIqebevp6LyeDk3H1SpaJulLvdMaj6ZhMGjc64r04qORYRK+If6o/UZzPBT/ui0yMpQevPuWxKfcEq99WgtkwOe2HHt90DEI+rNtI/GksPu4ZqbjOlJ0f4E3gqk/G1e0TbL1RxjjASh/OsEY/1Eejyl/vy+C8wbI/AK3Xx7UuE3DgU19yGZ4D4z79Exi+BDOVw/sWBKk8zfzkiBYTUk66/nhQ7Je9wFy3JsQerZ5Pxp6H7Lsq/nxCGFmgSRIqVPe8s3y1Ycsgq8GZgF75qwrGJtOmnZZPHBZAEFk3ZzszDfhwPhk81gSxJl56AdjjLKasIEVRNP0QGQZIf4b3p8NvQ9xZv6NL4A4s0ASxNQp0DdL2NAKFml6xmBj2h/3A3+E9iEktOVToybJFoRokiAXbopqIaSIaddCTNhGtYeha+1DSAgRYl5SBNFwO1SLxha2ruyPaAwTpv0xH/gjgggxvy4Yja1BGZAEEWLdvPjML88RpMttLVZCFl15tXLcbGrJQhMMaWR+RS6CNDIvKYY0up1VwnhsJefKNIohjWz7/qiWvjS99n0Ui+2b0cQQR+bfIGMIkptanIutmNRoesbWcYzbFmygueSr2McMyNklU5oPknTJHjyzXJtZMavR9IxNW66iZ5mUclfsJCtS1dLCKelmyx11xq34ISM4kznuliT7g+zYLlul2y21vc28dv/xcIcz/gNQSwcIeVQBtMwDAAAZLQAAUEsDBBQACAgIANRNKSsAAAAAAAAAAAAAAAARAAAAc2NvcmVzL2IubXVzaWN4bWzNV81y2yAQvvcpNNwVJNlx7BlMDv279tA+AJZXFlMJVEBK/fYFJMWS0onrOhnLB7Msu8v3LYvXkMffZRE0oDSXYoviuwgFIFK55+KwRT++fwnX6JF+IDqVCsKKKfPENZwcltaBEqcPC64NHRgGfL9F3+J+WbASKMFD+WTbL7Qxxt4lMF0rCERd7kBZjFbHjFF8VxvQlOx5wx0YTeMoWkcEnxTkJxwpyXhmck3tSicR7PWGOxQ7YEbTJcGt4OehOVbQ69oJwa25Nqyxu8YWfSuRtIBsBE7zg6BfrYEbScEF0IRgPxLsrO0wJqAgNRZwUBUshRKE2SK2kw2gwWIHowSjpJA98rAW3NBftc0YqA6vV5EKVFhyYbegG0t9MCV4EARPN7C0sqzjZwWiZS32gYGyklu0ie4i90F46EmJkAb8iQlfDtykuYsEFf3sAtmRyNTlyyW1kyym1m5fK+bDJFG8cufXz0kjeQoOSysQjzBnRWZP469gLQ7varNqIM0FT1nhCkAcQNkvunA10E9skJMNHrg6GYak4gmpT7MilVxCCnfXyd7p6cVK0JBzMuH88QLOy2iRnOf8lMsC/pd0/EakFyPSi5tW74u6W9607s4nbzlK3v1tK+Y83PsR3NUVcPtO8zrc55/lfzzuh9khWs8O0WYmiF4ps9WozOJpR7zkEr9PDuNr+tk7QZq2mxlAmjaDW0F6pdQexqU27Rc3bl/xtCPMrX+tx+m7piO8XQPbMeXeCkEhUx9qixQ/5Ab5lVCbYwG0cJowB9Yc7Z/+Z7WXu4fGiTXuXljjNxz9A1BLBwhhEjzSXQIAAPsNAABQSwECFAAUAAgICADUTSkrdoXfFygAAAAmAAAACAAAAAAAAAAAAAAAAAAAAAAAbWltZXR5cGVQSwECFAAUAAgICADUTSkrCwAovcgAAAApAQAACwAAAAAAAAAAAAAAAABeAAAAY291cnNlLmpzb25QSwECFAAUAAgICADUTSkreVQBtMwDAAAZLQAAEQAAAAAAAAAAAAAAAABfAQAAc2NvcmVzL2EubXVzaWN4bWxQSwECFAAUAAgICADUTSkrYRI80l0CAAD7DQAAEQAAAAAAAAAAAAAAAABqBQAAc2NvcmVzL2IubXVzaWN4bWxQSwUGAAAAAAQABADtAAAABggAAAAA",
+            "error": "这个课包是用更新的版本做的，请先升级应用"
+        },
+        {
+            "name": "编号不对",
+            "data": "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",
+            "error": "课包的编号不对"
+        },
+        {
+            "name": "没有名称",
+            "data": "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",
+            "error": "课包没有名称"
+        },
+        {
+            "name": "没有课",
+            "data": "UEsDBBQACAgIANRNKSsAAAAAAAAAAAAAAAAIAAAAbWltZXR5cGVLLCjIyUxOLMnMz9Mvy0vRK8hMzMvPTSwuSS3SS84vLSpO1a7KLAAAUEsHCHaF3xcoAAAAJgAAAFBLAwQUAAgICADUTSkrAAAAAAAAAAAAAAAACwAAAGNvdXJzZS5qc29uq1bKTFGyUjJLM0ixSDQ10jVONkzSNUkzT9W1SLQ00DVKMk82TTFMNUkzNlPSUSrJLMlJBSp/PmUTkFeal1lSrGQVXY0QX7lLqTa2FgBQSwcI08AdCk0AAABVAAAAUEsDBBQACAgIANRNKSsAAAAAAAAAAAAAAAARAAAAc2NvcmVzL2EubXVzaWN4bWzVml93myAYxu/3KXK8t8Z/aXMOoWdnW3u7i+0DGEMSThUzxXT59gPUiW+22iSngfSiQQR8XuTxJwJ6/J1nkz0pK1qwhePfTZ0JYWmxomyzcH7+eHIfnEf8CVVpURJ3l5T8lVakrxCJChjJfDejFcdawQldLZzvfneaJTnByNPTfdnuRNPGsHZOkqouyYTV+ZKUQqPISzgv6bLmpMJoRfdUiqmwP50+TJHXZ6AXcsBoTdd8W2Fxpk0hT+VzKlUsScIrHCGvSahjlx92pMtrDpDXFK94shdXDYT6JoXSjKwH4iq6YfhZFJC/KKOMyOLqF3myNKgTdHWeBnUiUMcbBl2SlIsgJ7ssSUlOGF84ybLYE0c72UrPCS8LVnTRujWjHP+qRS+Tso1RZaEdKd2cMnEJPJ+JW9IfIk9rxIMXEF2xXmNf9YlIoKqo2WrCSb4rFs58djeVf46n18SIFZyou8zUEKI83cqWyA5/kQ2JX1Skso9lT7Qpoakpt6rLRDXT3fPuGO0LmhKppUkgpfBvsP/WK6So2qJjOUm3jKZJJscN25BS/JMl+wPRSF/G06rKNNHj8k3HdaQoAIqebevp6LyeDk3H1SpaJulLvdMaj6ZhMGjc64r04qORYRK+If6o/UZzPBT/ui0yMpQevPuWxKfcEq99WgtkwOe2HHt90DEI+rNtI/GksPu4ZqbjOlJ0f4E3gqk/G1e0TbL1RxjjASh/OsEY/1Eejyl/vy+C8wbI/AK3Xx7UuE3DgU19yGZ4D4z79Exi+BDOVw/sWBKk8zfzkiBYTUk66/nhQ7Je9wFy3JsQerZ5Pxp6H7Lsq/nxCGFmgSRIqVPe8s3y1Ycsgq8GZgF75qwrGJtOmnZZPHBZAEFk3ZzszDfhwPhk81gSxJl56AdjjLKasIEVRNP0QGQZIf4b3p8NvQ9xZv6NL4A4s0ASxNQp0DdL2NAKFml6xmBj2h/3A3+E9iEktOVToybJFoRokiAXbopqIaSIaddCTNhGtYeha+1DSAgRYl5SBNFwO1SLxha2ruyPaAwTpv0xH/gjgggxvy4Yja1BGZAEEWLdvPjML88RpMttLVZCFl15tXLcbGrJQhMMaWR+RS6CNDIvKYY0up1VwnhsJefKNIohjWz7/qiWvjS99n0Ui+2b0cQQR+bfIGMIkptanIutmNRoesbWcYzbFmygueSr2McMyNklU5oPknTJHjyzXJtZMavR9IxNW66iZ5mUclfsJCtS1dLCKelmyx11xq34ISM4kznuliT7g+zYLlul2y21vc28dv/xcIcz/gNQSwcIeVQBtMwDAAAZLQAAUEsDBBQACAgIANRNKSsAAAAAAAAAAAAAAAARAAAAc2NvcmVzL2IubXVzaWN4bWzNV81y2yAQvvcpNNwVJNlx7BlMDv279tA+AJZXFlMJVEBK/fYFJMWS0onrOhnLB7Msu8v3LYvXkMffZRE0oDSXYoviuwgFIFK55+KwRT++fwnX6JF+IDqVCsKKKfPENZwcltaBEqcPC64NHRgGfL9F3+J+WbASKMFD+WTbL7Qxxt4lMF0rCERd7kBZjFbHjFF8VxvQlOx5wx0YTeMoWkcEnxTkJxwpyXhmck3tSicR7PWGOxQ7YEbTJcGt4OehOVbQ69oJwa25Nqyxu8YWfSuRtIBsBE7zg6BfrYEbScEF0IRgPxLsrO0wJqAgNRZwUBUshRKE2SK2kw2gwWIHowSjpJA98rAW3NBftc0YqA6vV5EKVFhyYbegG0t9MCV4EARPN7C0sqzjZwWiZS32gYGyklu0ie4i90F46EmJkAb8iQlfDtykuYsEFf3sAtmRyNTlyyW1kyym1m5fK+bDJFG8cufXz0kjeQoOSysQjzBnRWZP469gLQ7varNqIM0FT1nhCkAcQNkvunA10E9skJMNHrg6GYak4gmpT7MilVxCCnfXyd7p6cVK0JBzMuH88QLOy2iRnOf8lMsC/pd0/EakFyPSi5tW74u6W9607s4nbzlK3v1tK+Y83PsR3NUVcPtO8zrc55/lfzzuh9khWs8O0WYmiF4ps9WozOJpR7zkEr9PDuNr+tk7QZq2mxlAmjaDW0F6pdQexqU27Rc3bl/xtCPMrX+tx+m7piO8XQPbMeXeCkEhUx9qixQ/5Ab5lVCbYwG0cJowB9Yc7Z/+Z7WXu4fGiTXuXljjNxz9A1BLBwhhEjzSXQIAAPsNAABQSwECFAAUAAgICADUTSkrdoXfFygAAAAmAAAACAAAAAAAAAAAAAAAAAAAAAAAbWltZXR5cGVQSwECFAAUAAgICADUTSkr08AdCk0AAABVAAAACwAAAAAAAAAAAAAAAABeAAAAY291cnNlLmpzb25QSwECFAAUAAgICADUTSkreVQBtMwDAAAZLQAAEQAAAAAAAAAAAAAAAADkAAAAc2NvcmVzL2EubXVzaWN4bWxQSwECFAAUAAgICADUTSkrYRI80l0CAAD7DQAAEQAAAAAAAAAAAAAAAADvBAAAc2NvcmVzL2IubXVzaWN4bWxQSwUGAAAAAAQABADtAAAAiwcAAAAA",
+            "error": "课包里没有课"
+        },
+        {
+            "name": "课的编号不对",
+            "data": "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",
+            "error": "课的编号不对或有重复"
+        },
+        {
+            "name": "课的编号重复",
+            "data": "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",
+            "error": "课的编号不对或有重复"
+        },
+        {
+            "name": "缺少曲谱文件",
+            "data": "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",
+            "error": "缺少曲谱“小星星”"
+        },
+        {
+            "name": "曲谱不在曲谱目录",
+            "data": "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",
+            "error": "缺少曲谱“小星星”"
+        },
+        {
+            "name": "只有不认识的步骤",
+            "data": "UEsDBBQACAgIANRNKSsAAAAAAAAAAAAAAAAIAAAAbWltZXR5cGVLLCjIyUxOLMnMz9Mvy0vRK8hMzMvPTSwuSS3SS84vLSpO1a7KLAAAUEsHCHaF3xcoAAAAJgAAAFBLAwQUAAgICADUTSkrAAAAAAAAAAAAAAAACwAAAGNvdXJzZS5qc29uZY5BCsIwEEWvIrNutana1l5FXLRpAoHGlCYVpWTpThB37rxARU/gbawew6ldqEiGYXj/80gNXJUyMRATB0QGMQTcy6Jk6rtjSlJ3wkPmRsnMc/00pNOMsAkfB+CAESZnWL9f9/fdFkG1FEZDPK8hZ1qrZX+/leSr/2iaARk8Lzdk2rCir5lN0YUrkTEFdtE9jKkqGeY1CnBx8Rb0dJQMZaUFXcv89zPt8YSDjCpZKM1KxO310J53YB3w/0XpR2StfQFQSwcIufowcsIAAAAQAQAAUEsDBBQACAgIANRNKSsAAAAAAAAAAAAAAAARAAAAc2NvcmVzL2EubXVzaWN4bWzVml93myAYxu/3KXK8t8Z/aXMOoWdnW3u7i+0DGEMSThUzxXT59gPUiW+22iSngfSiQQR8XuTxJwJ6/J1nkz0pK1qwhePfTZ0JYWmxomyzcH7+eHIfnEf8CVVpURJ3l5T8lVakrxCJChjJfDejFcdawQldLZzvfneaJTnByNPTfdnuRNPGsHZOkqouyYTV+ZKUQqPISzgv6bLmpMJoRfdUiqmwP50+TJHXZ6AXcsBoTdd8W2Fxpk0hT+VzKlUsScIrHCGvSahjlx92pMtrDpDXFK94shdXDYT6JoXSjKwH4iq6YfhZFJC/KKOMyOLqF3myNKgTdHWeBnUiUMcbBl2SlIsgJ7ssSUlOGF84ybLYE0c72UrPCS8LVnTRujWjHP+qRS+Tso1RZaEdKd2cMnEJPJ+JW9IfIk9rxIMXEF2xXmNf9YlIoKqo2WrCSb4rFs58djeVf46n18SIFZyou8zUEKI83cqWyA5/kQ2JX1Skso9lT7Qpoakpt6rLRDXT3fPuGO0LmhKppUkgpfBvsP/WK6So2qJjOUm3jKZJJscN25BS/JMl+wPRSF/G06rKNNHj8k3HdaQoAIqebevp6LyeDk3H1SpaJulLvdMaj6ZhMGjc64r04qORYRK+If6o/UZzPBT/ui0yMpQevPuWxKfcEq99WgtkwOe2HHt90DEI+rNtI/GksPu4ZqbjOlJ0f4E3gqk/G1e0TbL1RxjjASh/OsEY/1Eejyl/vy+C8wbI/AK3Xx7UuE3DgU19yGZ4D4z79Exi+BDOVw/sWBKk8zfzkiBYTUk66/nhQ7Je9wFy3JsQerZ5Pxp6H7Lsq/nxCGFmgSRIqVPe8s3y1Ycsgq8GZgF75qwrGJtOmnZZPHBZAEFk3ZzszDfhwPhk81gSxJl56AdjjLKasIEVRNP0QGQZIf4b3p8NvQ9xZv6NL4A4s0ASxNQp0DdL2NAKFml6xmBj2h/3A3+E9iEktOVToybJFoRokiAXbopqIaSIaddCTNhGtYeha+1DSAgRYl5SBNFwO1SLxha2ruyPaAwTpv0xH/gjgggxvy4Yja1BGZAEEWLdvPjML88RpMttLVZCFl15tXLcbGrJQhMMaWR+RS6CNDIvKYY0up1VwnhsJefKNIohjWz7/qiWvjS99n0Ui+2b0cQQR+bfIGMIkptanIutmNRoesbWcYzbFmygueSr2McMyNklU5oPknTJHjyzXJtZMavR9IxNW66iZ5mUclfsJCtS1dLCKelmyx11xq34ISM4kznuliT7g+zYLlul2y21vc28dv/xcIcz/gNQSwcIeVQBtMwDAAAZLQAAUEsDBBQACAgIANRNKSsAAAAAAAAAAAAAAAARAAAAc2NvcmVzL2IubXVzaWN4bWzNV81y2yAQvvcpNNwVJNlx7BlMDv279tA+AJZXFlMJVEBK/fYFJMWS0onrOhnLB7Msu8v3LYvXkMffZRE0oDSXYoviuwgFIFK55+KwRT++fwnX6JF+IDqVCsKKKfPENZwcltaBEqcPC64NHRgGfL9F3+J+WbASKMFD+WTbL7Qxxt4lMF0rCERd7kBZjFbHjFF8VxvQlOx5wx0YTeMoWkcEnxTkJxwpyXhmck3tSicR7PWGOxQ7YEbTJcGt4OehOVbQ69oJwa25Nqyxu8YWfSuRtIBsBE7zg6BfrYEbScEF0IRgPxLsrO0wJqAgNRZwUBUshRKE2SK2kw2gwWIHowSjpJA98rAW3NBftc0YqA6vV5EKVFhyYbegG0t9MCV4EARPN7C0sqzjZwWiZS32gYGyklu0ie4i90F46EmJkAb8iQlfDtykuYsEFf3sAtmRyNTlyyW1kyym1m5fK+bDJFG8cufXz0kjeQoOSysQjzBnRWZP469gLQ7varNqIM0FT1nhCkAcQNkvunA10E9skJMNHrg6GYak4gmpT7MilVxCCnfXyd7p6cVK0JBzMuH88QLOy2iRnOf8lMsC/pd0/EakFyPSi5tW74u6W9607s4nbzlK3v1tK+Y83PsR3NUVcPtO8zrc55/lfzzuh9khWs8O0WYmiF4ps9WozOJpR7zkEr9PDuNr+tk7QZq2mxlAmjaDW0F6pdQexqU27Rc3bl/xtCPMrX+tx+m7piO8XQPbMeXeCkEhUx9qixQ/5Ab5lVCbYwG0cJowB9Yc7Z/+Z7WXu4fGiTXuXljjNxz9A1BLBwhhEjzSXQIAAPsNAABQSwECFAAUAAgICADUTSkrdoXfFygAAAAmAAAACAAAAAAAAAAAAAAAAAAAAAAAbWltZXR5cGVQSwECFAAUAAgICADUTSkrufowcsIAAAAQAQAACwAAAAAAAAAAAAAAAABeAAAAY291cnNlLmpzb25QSwECFAAUAAgICADUTSkreVQBtMwDAAAZLQAAEQAAAAAAAAAAAAAAAABZAQAAc2NvcmVzL2EubXVzaWN4bWxQSwECFAAUAAgICADUTSkrYRI80l0CAAD7DQAAEQAAAAAAAAAAAAAAAABkBQAAc2NvcmVzL2IubXVzaWN4bWxQSwUGAAAAAAQABADtAAAAAAgAAAAA",
+            "error": "“第 1 课”里没有内容"
+        },
+        {
+            "name": "曲谱读不了",
+            "data": "UEsDBBQACAgIANRNKSsAAAAAAAAAAAAAAAAIAAAAbWltZXR5cGVLLCjIyUxOLMnMz9Mvy0vRK8hMzMvPTSwuSS3SS84vLSpO1a7KLAAAUEsHCHaF3xcoAAAAJgAAAFBLAwQUAAgICADUTSkrAAAAAAAAAAAAAAAACwAAAGNvdXJzZS5qc29uZY5LCsIwFACvIm/dqmn99iriIk0TCLSmNCkoJUt3BXHnzgsouhXE21g9hq+toCIJIUzmDSlAqCyhBgLigIwggJHoRxM69FyfkdAdiDF3J3Tad71wzIYR4QPhj8ABI03MUb+fN/dyjSBfSKMhmBUQc63Vor03SfLlPw6HDuk8Tzdk2vC01cwqrR/TmK6+29dLbTGV8aZi5/V6ExwskOEhZGO3tEe7Sa4lWybx7y+r3R43MqaSVGmeIa7O2+pYgnXA+w+Fn5C19gVQSwcIiNFw+MgAAAApAQAAUEsDBBQACAgIANRNKSsAAAAAAAAAAAAAAAARAAAAc2NvcmVzL2EubXVzaWN4bWyzKU7OL0rVLUgsKinPLE7VtwMAUEsHCFJIHRATAAAAEQAAAFBLAwQUAAgICADUTSkrAAAAAAAAAAAAAAAAEQAAAHNjb3Jlcy9iLm11c2ljeG1szVfNctsgEL73KTTcFSTZcewZTA79u/bQPgCWVxZTCVRASv32BSTFktKJ6zoZywezLLvL9y2L15DH32URNKA0l2KL4rsIBSBSuefisEU/vn8J1+iRfiA6lQrCiinzxDWcHJbWgRKnDwuuDR0YBny/Rd/iflmwEijBQ/lk2y+0McbeJTBdKwhEXe5AWYxWx4xRfFcb0JTsecMdGE3jKFpHBJ8U5CccKcl4ZnJN7UonEez1hjsUO2BG0yXBreDnoTlW0OvaCcGtuTassbvGFn0rkbSAbARO84OgX62BG0nBBdCEYD8S7KztMCagIDUWcFAVLIUShNkitpMNoMFiB6MEo6SQPfKwFtzQX7XNGKgOr1eRClRYcmG3oBtLfTAleBAETzewtLKs42cFomUt9oGBspJbtInuIvdBeOhJiZAG/IkJXw7cpLmLBBX97ALZkcjU5csltZMsptZuXyvmwyRRvHLn189JI3kKDksrEI8wZ0VmT+OvYC0O72qzaiDNBU9Z4QpAHEDZL7pwNdBPbJCTDR64OhmGpOIJqU+zIpVcQgp318ne6enFStCQczLh/PECzstokZzn/JTLAv6XdPxGpBcj0oubVu+LulvetO7OJ285St79bSvmPNz7EdzVFXD7TvM63Oef5X887ofZIVrPDtFmJoheKbPVqMziaUe85BK/Tw7ja/rZO0GatpsZQJo2g1tBeqXUHsalNu0XN25f8bQjzK1/rcfpu6YjvF0D2zHl3gpBIVMfaosUP+QG+ZVQm2MBtHCaMAfWHO2f/me1l7uHxok17l5Y4zcc/QNQSwcIYRI80l0CAAD7DQAAUEsBAhQAFAAICAgA1E0pK3aF3xcoAAAAJgAAAAgAAAAAAAAAAAAAAAAAAAAAAG1pbWV0eXBlUEsBAhQAFAAICAgA1E0pK4jRcPjIAAAAKQEAAAsAAAAAAAAAAAAAAAAAXgAAAGNvdXJzZS5qc29uUEsBAhQAFAAICAgA1E0pK1JIHRATAAAAEQAAABEAAAAAAAAAAAAAAAAAXwEAAHNjb3Jlcy9hLm11c2ljeG1sUEsBAhQAFAAICAgA1E0pK2ESPNJdAgAA+w0AABEAAAAAAAAAAAAAAAAAsQEAAHNjb3Jlcy9iLm11c2ljeG1sUEsFBgAAAAAEAAQA7QAAAE0EAAAAAA==",
+            "error": "“小星星”读不了：曲谱里没有内容"
+        },
+        {
+            "name": "小节超出",
+            "data": "UEsDBBQACAgIANRNKSsAAAAAAAAAAAAAAAAIAAAAbWltZXR5cGVLLCjIyUxOLMnMz9Mvy0vRK8hMzMvPTSwuSS3SS84vLSpO1a7KLAAAUEsHCHaF3xcoAAAAJgAAAFBLAwQUAAgICADUTSkrAAAAAAAAAAAAAAAACwAAAGNvdXJzZS5qc29uZY7RasIwFEB/Re5z65pq1fZXxIc0vYFAY0qTwqTkcW/C8M23/YBDXwdjf2O3z9htK0wZCSGcnHtIC9LUmjvIWACqgAwWMipWPInDmWB5OJdLDFc8jcI4X4qkYDiXswUE4JQrkfTr5fW6fyHQbJWzkK1bKNFasx3vQ5Ld+d+n04RNfs5fxKzDatTcruofq5Lv7tufH70lTI23ikZumxr7oTQK0mTjh3WTCLek0SHVEBjpE5/qxirxrMvHj3fHN9rEhNGVsVgT7i6H7n0PPoD4fyj/C3nvfwFQSwcIZd31YtcAAAA8AQAAUEsDBBQACAgIANRNKSsAAAAAAAAAAAAAAAARAAAAc2NvcmVzL2EubXVzaWN4bWzVml93myAYxu/3KXK8t8Z/aXMOoWdnW3u7i+0DGEMSThUzxXT59gPUiW+22iSngfSiQQR8XuTxJwJ6/J1nkz0pK1qwhePfTZ0JYWmxomyzcH7+eHIfnEf8CVVpURJ3l5T8lVakrxCJChjJfDejFcdawQldLZzvfneaJTnByNPTfdnuRNPGsHZOkqouyYTV+ZKUQqPISzgv6bLmpMJoRfdUiqmwP50+TJHXZ6AXcsBoTdd8W2Fxpk0hT+VzKlUsScIrHCGvSahjlx92pMtrDpDXFK94shdXDYT6JoXSjKwH4iq6YfhZFJC/KKOMyOLqF3myNKgTdHWeBnUiUMcbBl2SlIsgJ7ssSUlOGF84ybLYE0c72UrPCS8LVnTRujWjHP+qRS+Tso1RZaEdKd2cMnEJPJ+JW9IfIk9rxIMXEF2xXmNf9YlIoKqo2WrCSb4rFs58djeVf46n18SIFZyou8zUEKI83cqWyA5/kQ2JX1Skso9lT7Qpoakpt6rLRDXT3fPuGO0LmhKppUkgpfBvsP/WK6So2qJjOUm3jKZJJscN25BS/JMl+wPRSF/G06rKNNHj8k3HdaQoAIqebevp6LyeDk3H1SpaJulLvdMaj6ZhMGjc64r04qORYRK+If6o/UZzPBT/ui0yMpQevPuWxKfcEq99WgtkwOe2HHt90DEI+rNtI/GksPu4ZqbjOlJ0f4E3gqk/G1e0TbL1RxjjASh/OsEY/1Eejyl/vy+C8wbI/AK3Xx7UuE3DgU19yGZ4D4z79Exi+BDOVw/sWBKk8zfzkiBYTUk66/nhQ7Je9wFy3JsQerZ5Pxp6H7Lsq/nxCGFmgSRIqVPe8s3y1Ycsgq8GZgF75qwrGJtOmnZZPHBZAEFk3ZzszDfhwPhk81gSxJl56AdjjLKasIEVRNP0QGQZIf4b3p8NvQ9xZv6NL4A4s0ASxNQp0DdL2NAKFml6xmBj2h/3A3+E9iEktOVToybJFoRokiAXbopqIaSIaddCTNhGtYeha+1DSAgRYl5SBNFwO1SLxha2ruyPaAwTpv0xH/gjgggxvy4Yja1BGZAEEWLdvPjML88RpMttLVZCFl15tXLcbGrJQhMMaWR+RS6CNDIvKYY0up1VwnhsJefKNIohjWz7/qiWvjS99n0Ui+2b0cQQR+bfIGMIkptanIutmNRoesbWcYzbFmygueSr2McMyNklU5oPknTJHjyzXJtZMavR9IxNW66iZ5mUclfsJCtS1dLCKelmyx11xq34ISM4kznuliT7g+zYLlul2y21vc28dv/xcIcz/gNQSwcIeVQBtMwDAAAZLQAAUEsDBBQACAgIANRNKSsAAAAAAAAAAAAAAAARAAAAc2NvcmVzL2IubXVzaWN4bWzNV81y2yAQvvcpNNwVJNlx7BlMDv279tA+AJZXFlMJVEBK/fYFJMWS0onrOhnLB7Msu8v3LYvXkMffZRE0oDSXYoviuwgFIFK55+KwRT++fwnX6JF+IDqVCsKKKfPENZwcltaBEqcPC64NHRgGfL9F3+J+WbASKMFD+WTbL7Qxxt4lMF0rCERd7kBZjFbHjFF8VxvQlOx5wx0YTeMoWkcEnxTkJxwpyXhmck3tSicR7PWGOxQ7YEbTJcGt4OehOVbQ69oJwa25Nqyxu8YWfSuRtIBsBE7zg6BfrYEbScEF0IRgPxLsrO0wJqAgNRZwUBUshRKE2SK2kw2gwWIHowSjpJA98rAW3NBftc0YqA6vV5EKVFhyYbegG0t9MCV4EARPN7C0sqzjZwWiZS32gYGyklu0ie4i90F46EmJkAb8iQlfDtykuYsEFf3sAtmRyNTlyyW1kyym1m5fK+bDJFG8cufXz0kjeQoOSysQjzBnRWZP469gLQ7varNqIM0FT1nhCkAcQNkvunA10E9skJMNHrg6GYak4gmpT7MilVxCCnfXyd7p6cVK0JBzMuH88QLOy2iRnOf8lMsC/pd0/EakFyPSi5tW74u6W9607s4nbzlK3v1tK+Y83PsR3NUVcPtO8zrc55/lfzzuh9khWs8O0WYmiF4ps9WozOJpR7zkEr9PDuNr+tk7QZq2mxlAmjaDW0F6pdQexqU27Rc3bl/xtCPMrX+tx+m7piO8XQPbMeXeCkEhUx9qixQ/5Ab5lVCbYwG0cJowB9Yc7Z/+Z7WXu4fGiTXuXljjNxz9A1BLBwhhEjzSXQIAAPsNAABQSwECFAAUAAgICADUTSkrdoXfFygAAAAmAAAACAAAAAAAAAAAAAAAAAAAAAAAbWltZXR5cGVQSwECFAAUAAgICADUTSkrZd31YtcAAAA8AQAACwAAAAAAAAAAAAAAAABeAAAAY291cnNlLmpzb25QSwECFAAUAAgICADUTSkreVQBtMwDAAAZLQAAEQAAAAAAAAAAAAAAAABuAQAAc2NvcmVzL2EubXVzaWN4bWxQSwECFAAUAAgICADUTSkrYRI80l0CAAD7DQAAEQAAAAAAAAAAAAAAAAB5BQAAc2NvcmVzL2IubXVzaWN4bWxQSwUGAAAAAAQABADtAAAAFQgAAAAA",
+            "error": "“第 1 课”里要弹的小节，曲谱里没有"
+        },
+        {
+            "name": "讲解的小节超出",
+            "data": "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",
+            "error": "“第 1 课”里要讲的小节，曲谱里没有"
+        },
+        {
+            "name": "那只手没有音",
+            "data": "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",
+            "error": "“第 1 课”的“左手”里没有可以弹的音"
+        }
+    ],
+    "made": [
+        {
+            "score": "twinkle",
+            "lesson": {
+                "id": "7",
+                "title": "小星星",
+                "goal": "目标",
+                "steps": [
+                    {
+                        "type": "info",
+                        "title": "讲解",
+                        "text": "先看右手。",
+                        "score": "7"
+                    },
+                    {
+                        "type": "play",
+                        "title": "听一遍",
+                        "text": "先听熟旋律，眼睛跟着音符走。",
+                        "score": "7",
+                        "hands": [
+                            "RIGHT",
+                            "LEFT"
+                        ],
+                        "mode": "LISTEN",
+                        "speed": 1.0,
+                        "passPercent": 0
+                    },
+                    {
+                        "type": "play",
+                        "title": "右手",
+                        "text": "应用会等你弹对再往下走，另一只手由应用伴奏。",
+                        "score": "7",
+                        "hands": [
+                            "RIGHT"
+                        ],
+                        "mode": "WAIT",
+                        "speed": 1.0,
+                        "passPercent": 85
+                    },
+                    {
+                        "type": "play",
+                        "title": "左手",
+                        "text": "应用会等你弹对再往下走，另一只手由应用伴奏。",
+                        "score": "7",
+                        "hands": [
+                            "LEFT"
+                        ],
+                        "mode": "WAIT",
+                        "speed": 1.0,
+                        "passPercent": 85
+                    },
+                    {
+                        "type": "play",
+                        "title": "双手慢合",
+                        "text": "两手同时落下的音要一起按。慢一点没关系，应用会等你。",
+                        "score": "7",
+                        "hands": [
+                            "RIGHT",
+                            "LEFT"
+                        ],
+                        "mode": "WAIT",
+                        "speed": 1.0,
+                        "passPercent": 80
+                    },
+                    {
+                        "type": "play",
+                        "title": "跟拍 70%",
+                        "text": "这次节拍不会停下来等你。弹错了也别停，继续往下走。",
+                        "score": "7",
+                        "hands": [
+                            "RIGHT",
+                            "LEFT"
+                        ],
+                        "mode": "TEMPO",
+                        "speed": 0.7,
+                        "passPercent": 75
+                    }
+                ]
+            }
+        },
+        {
+            "score": "buns",
+            "lesson": {
+                "id": "7",
+                "title": "热十字面包",
+                "goal": "目标",
+                "steps": [
+                    {
+                        "type": "play",
+                        "title": "听一遍",
+                        "text": "先听熟旋律，眼睛跟着音符走。",
+                        "score": "7",
+                        "hands": [
+                            "RIGHT"
+                        ],
+                        "mode": "LISTEN",
+                        "speed": 1.0,
+                        "passPercent": 0
+                    },
+                    {
+                        "type": "play",
+                        "title": "弹对音",
+                        "text": "应用会等你弹对再往下走，不用着急。",
+                        "score": "7",
+                        "hands": [
+                            "RIGHT"
+                        ],
+                        "mode": "WAIT",
+                        "speed": 1.0,
+                        "passPercent": 85
+                    },
+                    {
+                        "type": "play",
+                        "title": "跟拍 70%",
+                        "text": "这次节拍不会停下来等你。弹错了也别停，继续往下走。",
+                        "score": "7",
+                        "hands": [
+                            "RIGHT"
+                        ],
+                        "mode": "TEMPO",
+                        "speed": 0.7,
+                        "passPercent": 75
+                    }
+                ]
+            }
+        }
+    ]
+}

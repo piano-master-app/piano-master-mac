@@ -11,7 +11,11 @@ public enum Picture: String, Codable, CaseIterable {
 }
 
 /// 讲解页，可附插图、键盘图和五线谱图。checks 是需要学习者自己确认的动作，应用看不到姿势，只能提醒。
-public struct InfoStep: Codable { public let title: String, text: String, keys: [KeyHint], staff: [Int], picture: Picture?, checks: [String] }
+/// 课包里还可以附曲谱（score 是曲谱键），标出 measures 那几小节。
+public struct InfoStep: Codable {
+    public let title: String, text: String, keys: [KeyHint], staff: [Int], picture: Picture?, checks: [String]
+    public var score: String? = nil, measures: ClosedRange<Int>? = nil
+}
 
 /// 随便按几个键，听听高低。
 public struct TryKeysStep: Codable { public let title: String, text: String, count: Int }
@@ -31,8 +35,18 @@ public enum PlayView: String, Codable, CaseIterable { case fall = "FALL", both =
 /// 弹一小段。view：还没学五线谱时用下落音符，学过之后逐步换成只看五线谱。
 public struct PlayStep: Codable {
     public let title: String, text: String, hands: Set<Hand>, mode: PracticeMode, anyPitch: Bool, passPercent: Int, view: PlayView, speed: Double
-    /// 曲谱文件名（不带扩展名），用 Content.sheet 取。
+    /// 曲谱的键。内置课程用 Content.sheet 取，课包用 CoursePack.sheet 取。
     public let score: String
+    /// 只弹其中几小节：曲谱上标的小节号，含两端；空为整首。
+    public var measures: ClosedRange<Int>? = nil
+}
+
+extension SheetMusic {
+    /// 曲谱上标的小节号 → 小节序号。空是整首，返回空；一个都对不上也返回空。
+    public func range(of numbers: ClosedRange<Int>?) -> ClosedRange<Int>? {
+        guard let n = numbers, let a = measures.first(where: { n.contains($0.number) }), let b = measures.last(where: { n.contains($0.number) }) else { return nil }
+        return a.index...b.index
+    }
 }
 
 /// 在 JSON 里用 type 字段区分种类。
@@ -74,7 +88,18 @@ public enum LessonStep: Codable {
     }
 }
 
-public struct Lesson: Codable { public let id: String, title: String, goal: String, steps: [LessonStep] }
+public struct Lesson: Codable {
+    public let id: String, title: String, goal: String, steps: [LessonStep]
+    /// 课包里这一课主要弹的曲子，可以打开它的主页分段细练；内置课程没有。
+    public var piece: String? = nil
+
+    /// 复习时做的部分：只动手，不重看讲解。课包一课的步骤多，只做最后两步。
+    public var reviewSteps: [LessonStep] {
+        let hands = steps.filter { switch $0 { case .info, .tryKeys: false; case .play(let p): p.mode != .listen; default: true } }
+        let some = piece != nil ? Array(hands.suffix(2)) : hands
+        return some.isEmpty ? steps : some
+    }
+}
 public struct LessonUnit: Codable { public let title: String, lessons: [Lesson] }
 
 public enum Shelf: String, Codable, CaseIterable {
@@ -135,10 +160,14 @@ public final class Content: @unchecked Sendable {
     public func sheet(_ file: String) throws -> SheetMusic {
         lock.lock(); defer { lock.unlock() }
         if let s = cache[file] { return s }
-        guard let data = try? Data(contentsOf: scores.appendingPathComponent(file + ".musicxml")) else { throw ScoreFormatError("找不到内置曲谱“\(file)”") }
-        let s = try MusicXMLParser(file).parse(data)
+        let s = try MusicXMLParser(file).parse(data(file))
         _ = s.engravingXML // 提前算好，之后各线程只读
         cache[file] = s
         return s
+    }
+
+    public func data(_ file: String) throws -> Data {
+        guard let d = try? Data(contentsOf: scores.appendingPathComponent(file + ".musicxml")) else { throw ScoreFormatError("找不到内置曲谱“\(file)”") }
+        return d
     }
 }

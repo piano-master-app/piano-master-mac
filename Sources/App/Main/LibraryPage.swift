@@ -8,7 +8,7 @@ import UniformTypeIdentifiers
 final class LibraryPage: NSView, MainPage, NSTableViewDataSource, NSTableViewDelegate, NSSearchFieldDelegate, NSMenuDelegate {
     private enum Filter: String, CaseIterable { case all = "全部", mine = "我的曲谱", song = "内置曲目", technique = "基本功" }
     private struct Row { var id: String, title: String, composer: String, difficulty: Int, measures: Int, best: Int, kind: String, updated: Int64, record: ItemRecord?, ready: Bool }
-    static let types = ["mxl", "musicxml", "xml", "mscz", "mscx", "mid", "midi"]
+    static let types = ["mxl", "musicxml", "xml", "mscz", "mscx", "mid", "midi", CoursePack.fileExtension]
 
     private let table = NSTableView(), status = label("", .callout, .secondaryLabelColor), search = NSSearchField()
     private var rows: [Row] = [], filter = Filter.all, query = ""
@@ -143,20 +143,13 @@ final class LibraryPage: NSView, MainPage, NSTableViewDataSource, NSTableViewDel
     @objc func importFiles(_ s: Any?) {
         let p = NSOpenPanel(); p.allowsMultipleSelection = true; p.prompt = "导入"; p.allowedContentTypes = Self.types.compactMap { UTType(filenameExtension: $0) }
         guard let window else { return }
-        p.beginSheetModal(for: window) { [weak self] r in if r == .OK { self?.add(p.urls) } }
-    }
-
-    private func add(_ urls: [URL]) {
-        var failed: [String] = [], last: String?
-        for u in urls { do { last = try store.importFile(u) } catch { failed.append("\(u.lastPathComponent)：\(error.localizedDescription)") } }
-        if !failed.isEmpty, let window { let a = NSAlert(); a.messageText = "有 \(failed.count) 个文件没能导入"; a.informativeText = failed.prefix(12).joined(separator: "\n"); a.beginSheetModal(for: window) }
-        else if urls.count == 1, let last { MainWindowController.shared.open(piece: last) }
+        p.beginSheetModal(for: window) { r in if r == .OK { MainWindowController.shared.importFiles(p.urls) } }
     }
 
     func tableView(_ t: NSTableView, validateDrop i: NSDraggingInfo, proposedRow: Int, proposedDropOperation: NSTableView.DropOperation) -> NSDragOperation { t.setDropRow(-1, dropOperation: .on); return .copy }
     func tableView(_ t: NSTableView, acceptDrop i: NSDraggingInfo, row: Int, dropOperation: NSTableView.DropOperation) -> Bool {
         let urls = (i.draggingPasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []).filter { Self.types.contains($0.pathExtension.lowercased()) }
-        add(urls); return !urls.isEmpty
+        MainWindowController.shared.importFiles(urls); return !urls.isEmpty
     }
     func controlTextDidChange(_ n: Notification) { query = search.stringValue; reload() }
 }

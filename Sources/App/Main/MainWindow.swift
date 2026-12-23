@@ -65,6 +65,16 @@ final class MainWindowController: NSWindowController, NSToolbarDelegate, NSTable
         window?.toolbar?.validateVisibleItems()
     }
 
+    /// 导入曲谱或课包，导入后打开它。
+    func importFiles(_ urls: [URL]) {
+        var failed: [String] = [], last: String?, course: String?
+        for u in urls {
+            do { let id = try Store.shared.importFile(u); if Store.shared.state.items[id]?.ext == CoursePack.fileExtension { course = id } else { last = id } } catch { failed.append("\(u.lastPathComponent)：\(error.localizedDescription)") }
+        }
+        if let course { Library.selectedCourse = course; showWindow(nil); show(.lessons) } else if urls.count == 1, let last { open(piece: last) }
+        if !failed.isEmpty, let window { showWindow(nil); let a = NSAlert(); a.messageText = "有 \(failed.count) 个文件没能导入"; a.informativeText = failed.prefix(12).joined(separator: "\n"); a.beginSheetModal(for: window) }
+    }
+
     private func put(_ v: NSView) {
         guard v.superview !== content else { return }
         content.subviews.forEach { $0.removeFromSuperview() }

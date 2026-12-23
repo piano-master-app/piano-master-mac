@@ -34,6 +34,12 @@ public struct Learned {
     public init(lesson: String, day: Int, round: Int) { self.lesson = lesson; self.day = day; self.round = round }
 }
 
+/// 正在学的课包里的下一课。
+public struct CourseNext {
+    public let lesson: String, title: String, course: String
+    public init(lesson: String, title: String, course: String) { self.lesson = lesson; self.title = title; self.course = course }
+}
+
 /// 安排每天练什么：热身、到期的复习、新课、正在学的曲子、识谱，按可用时间取舍。
 public enum DailyPlan {
     /// 间隔复习：学会后第 1、3、7、16、35 天各复习一次。
@@ -52,8 +58,11 @@ public enum DailyPlan {
     }
 
     /// today：从某天起的天数。pieces：正在学的曲子，最近练的在前，next 为下一步的名称。lessons 为 Content.units。
+    /// courses：正在学的课包，最近学的在前。titleOf：课名，用来找要复习的课；找不到的（课包已删除）不安排。
     public static func build(level: Level, minutes: Int, today: Int, done: Set<String>, learned: [Learned],
-                             pieces: [(id: String, title: String, next: String)], lessons units: [LessonUnit]) -> [PlanItem] {
+                             pieces: [(id: String, title: String, next: String)], lessons units: [LessonUnit],
+                             courses: [CourseNext] = [], titleOf: ((String) -> String?)? = nil) -> [PlanItem] {
+        let titleOf = titleOf ?? { id in units.lazy.flatMap(\.lessons).first { $0.id == id }?.title }
         var out: [PlanItem] = []
         func total() -> Int { out.reduce(0) { $0 + $1.minutes } }
         let lessons = nextLessons(level: level, done: done, lessons: units)
@@ -65,12 +74,14 @@ public enum DailyPlan {
             let id = list[floorMod(today, list.count)]
             out.append(PlanItem(kind: .warmup, target: id, title: WARMUPS[id]!, reason: "热身，让手指先活动开", minutes: 3))
         }
-        for l in learned.filter({ due($0, today: today) }).stableSorted(on: { $0.day + INTERVALS[$0.round] }).prefix(minutes >= 20 ? 2 : 1) {
-            guard let lesson = units.lazy.flatMap(\.lessons).first(where: { $0.id == l.lesson }) else { continue }
+        for l in learned.filter({ due($0, today: today) && titleOf($0.lesson) != nil }).stableSorted(on: { $0.day + INTERVALS[$0.round] }).prefix(minutes >= 20 ? 2 : 1) {
             let reason = today - l.day <= 1 ? "昨天学的，趁热巩固" : "\(today - l.day) 天没练了，防止忘记"
-            out.append(PlanItem(kind: .review, target: l.lesson, title: "复习：\(lesson.title)", reason: reason, minutes: 3))
+            out.append(PlanItem(kind: .review, target: l.lesson, title: "复习：\(titleOf(l.lesson)!)", reason: reason, minutes: 3))
         }
-        if let next = lessons.first { out.append(PlanItem(kind: .lesson, target: next.id, title: next.title, reason: next.goal, minutes: 6)) }
+        // 入门课程和课包都在学：时间够就各一课，不够就隔天轮换
+        let next = lessons.first, course = courses.first, both = next != nil && course != nil && minutes >= 20
+        if let next, course == nil || both || floorMod(today, 2) == 0 { out.append(PlanItem(kind: .lesson, target: next.id, title: next.title, reason: next.goal, minutes: 6)) }
+        if let course, next == nil || both || floorMod(today, 2) == 1 { out.append(PlanItem(kind: .lesson, target: course.lesson, title: course.title, reason: course.course, minutes: 8)) }
         for p in pieces.prefix(minutes >= 30 ? 2 : 1) { out.append(PlanItem(kind: .piece, target: p.id, title: p.title, reason: "接着学：\(p.next)", minutes: 6)) }
         if knowsStaff && minutes >= 15 { out.append(PlanItem(kind: .reading, target: "quick", title: "识谱 20 题", reason: "看谱越快，学新曲子越轻松", minutes: 2)) }
         // 时间不够时按重要性去掉：识谱、热身、第二个复习
@@ -79,7 +90,7 @@ public enum DailyPlan {
             if let i = out.lastIndex(where: { $0.kind == drop[0] }) { out.remove(at: i) } else { drop.removeFirst() }
         }
         // 时间还有富余（多半是刚入门，没什么可复习的）就多上一课
-        if let l = lessons[safe: 1], total() + 6 <= minutes {
+        if course == nil, let l = lessons[safe: 1], total() + 6 <= minutes {
             out.insert(PlanItem(kind: .lesson, target: l.id, title: l.title, reason: l.goal, minutes: 6), at: (out.firstIndex { $0.kind == .lesson } ?? -1) + 1)
         }
         return out

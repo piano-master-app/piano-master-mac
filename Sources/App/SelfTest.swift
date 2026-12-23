@@ -16,12 +16,13 @@ enum SelfTest {
         return (URL(fileURLWithPath: a), URL(fileURLWithPath: b))
     }
 
-    nonisolated static var isOn: Bool { ["selftest", "syncserve", "libtest", "practicetest"].contains { UserDefaults.standard.string(forKey: $0) != nil } }
+    nonisolated static var isOn: Bool { ["selftest", "syncserve", "libtest", "practicetest", "coursetest"].contains { UserDefaults.standard.string(forKey: $0) != nil } }
 
     static func start() {
         if let a = arguments { Task { await run(photo: a.photo, out: a.out) } }
         else if let out = UserDefaults.standard.string(forKey: "libtest") { Task { await library(URL(fileURLWithPath: out)) } }
         else if let out = UserDefaults.standard.string(forKey: "practicetest") { Task { await practice(URL(fileURLWithPath: out)) } }
+        else if let out = UserDefaults.standard.string(forKey: "coursetest") { Task { await courses(URL(fileURLWithPath: out)) } }
         else if let port = UserDefaults.standard.string(forKey: "syncserve").flatMap(UInt16.init) { serve(port) }
     }
 
@@ -81,6 +82,37 @@ enum SelfTest {
             } catch { say("没导入 \(f.lastPathComponent)：\(error.localizedDescription)") }
         }
         say("导入 \(ok)/\(files.count) 份，最慢 \(String(format: "%.2f", slowest)) 秒")
+    }
+
+    /// `-coursetest 输出目录 -storeDir 目录`：做课包、写讲解、排序、保存、上课、导出、删除、再导入。
+    static func courses(_ out: URL) async {
+        try? FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
+        let store = Store.shared, main = MainWindowController.shared, player = PlayerWindowController.shared
+        store.prefs.onboarded = true; main.showWindow(nil); main.show(.lessons); await wait(0.6)
+        capture(main.window!, out.appendingPathComponent("1-课程.png"))
+        CourseEditor.open(nil); await wait(0.4)
+        let e = CourseEditor.current!, id = e.info.id
+        e.add(["buns", "twinkle", "czerny599-36"]); e.fillForTest(title: "我的第一个课包", explanation: "先看右手：只有三个音。\n\n手放好以后不用移动。"); await wait(0.4)
+        capture(e.window!, out.appendingPathComponent("2-编辑.png"))
+        e.move(2, to: 0); say("排序后：\(e.info.lessons.map(\.title))")
+        guard e.save(), let p = Library.pack(id) else { say("没存上"); exit(1) }
+        await wait(0.6); capture(main.window!, out.appendingPathComponent("3-课包.png"))
+        say("课包 \(p.lessons.count) 课，步骤 \(p.lessons.map(\.steps.count))，下一课 \(Library.upNext(p)?.title ?? "")")
+        Practice.lesson(p.lessons[0].id); await wait(1); capture(player.window!, out.appendingPathComponent("4-讲解.png"))
+        store.saveStep(p.lessons[0].id, 5); Practice.lesson(p.lessons[0].id); await wait(1.5); capture(player.window!, out.appendingPathComponent("5-跟拍.png"))
+        store.finishLesson(p.lessons[0].id, review: false); player.close()
+        say("学完一课后，下一课 \(Library.upNext(p)?.title ?? "")，正在学 \(Library.studying.map { "\($0.course)：\($0.title)" })")
+        do {
+            let file = out.appendingPathComponent("导出.pmcourse"); try Library.courseData(id).write(to: file)
+            store.remove(id); say("删除后还有 \(Library.packs.count) 个课包")
+            main.importFiles([file]); await wait(0.4)
+            say("再导入：\(Library.packs.map(\.title))，进度还在 \(store.doneLessons.contains(p.lessons[0].id))，版本更新 \(!store.state.items[id]!.deleted)")
+            main.open(piece: p.lessons[1].piece!); await wait(0.8); capture(main.window!, out.appendingPathComponent("6-分段细练.png"))
+            let built = out.appendingPathComponent("入门课程.pmcourse"); try Library.courseData(Content.builtinCourse).write(to: built)
+            say("入门课程导出 \(try CoursePack.read(Data(contentsOf: built)).lessons.count) 课")
+            do { try store.importFile(built); say("内置课程不该能导入") } catch { say("再导入内置课程：\(error.localizedDescription)") }
+        } catch { say("失败：\(error)") }
+        store.flush(); exit(0)
     }
 
     /// `-practicetest 输出目录 -storeDir 目录`：各页面截图，再用虚拟琴把一首曲子从等待弹到跟拍，检查成绩和进度。
