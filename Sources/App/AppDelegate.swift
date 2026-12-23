@@ -57,6 +57,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
             识谱：Uses homr（AGPL-3.0，附加条款见许可说明），模型权重 CC BY-SA 4.0，作者 Christian Liebhardt 等
             排版：Verovio（LGPL-3.0），RISM Digital Center
             钢琴音色：Salamander Grand Piano（CC-BY 3.0），Alexander Holm
+            手势演示：动作算法改写自 OpenPiano（MIT，© 2026 OpenPiano Contributors），手模型 Dan Ulrich / Blender Studio（CC0）
             乐谱字体：Bravura（SIL OFL 1.1），Steinberg
             运行环境：Python、ONNX Runtime、OpenCV、NumPy
             """

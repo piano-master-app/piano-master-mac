@@ -1,4 +1,5 @@
 import AppKit
+import MetalKit
 import PracticeKit
 import SyncKit
 
@@ -135,6 +136,15 @@ enum SelfTestHook {
     static func keepRendering(_ web: NSView) {
         #if DEBUG || SELFTEST
         if SelfTest.isOn, web.responds(to: Selector(("_setWindowOcclusionDetectionEnabled:"))) { web.setValue(false, forKey: "windowOcclusionDetectionEnabled") }
+        #endif
+    }
+
+    /// 同样的原因，3D 画面也会停；自检时改由定时器来画。
+    static func keepDrawing(_ v: MTKView) {
+        #if DEBUG || SELFTEST
+        guard SelfTest.isOn else { return }
+        v.isPaused = true; v.enableSetNeedsDisplay = false
+        Timer.scheduledTimer(withTimeInterval: 1 / 60, repeats: true) { [weak v] t in MainActor.assumeIsolated { if let v { if v.window != nil { v.draw() } } else { t.invalidate() } } }
         #endif
     }
 

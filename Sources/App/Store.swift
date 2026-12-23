@@ -42,6 +42,10 @@ final class Store {
         var clickVolume = 0.6
         var latencyMs = 0
         var scoreScale = 55
+        /// 手势演示：试听和慢练时显示（默认开）、跟拍时显示（默认关）、看的角度。都用可选值，旧数据里没有也能读。
+        var hands: Bool?
+        var handsInTempo: Bool?
+        var handAngle: String?
         /// 每日提醒时间，从零点起的分钟数；nil 为不提醒。
         var reminderAt: Int?
     }

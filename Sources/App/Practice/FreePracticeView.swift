@@ -22,7 +22,7 @@ final class FreePracticeView: NSView, PlayerPage {
         score = PlayerWindowController.shared.scoreView; fall = NoteFallView(c, layout); fall.showsFingers = s.fingerMode != .off
         let c = c
         weak var me: FreePracticeView?
-        modes = SegmentsView([.listen, .wait, .tempo], .wait, modeName) { c.setMode($0); me?.showTip() }
+        modes = SegmentsView([.listen, .wait, .tempo], .wait, modeName) { c.setMode($0); me?.arrange(); me?.showTip() }
         displays = SegmentsView(Display.allCases, .staff, \.rawValue) { me?.display = $0; me?.arrange() }
         play = ActionButton("", symbol: "play.fill", tip: "播放或暂停（空格）") { c.toggle() }
         speed = NSPopUpButton(frame: .zero, pullsDown: false); speed.addItems(withTitles: Self.speeds.map { "\($0)%" }); speed.toolTip = "速度"; speed.refusesFirstResponder = true
@@ -39,10 +39,11 @@ final class FreePracticeView: NSView, PlayerPage {
         let restart = ActionButton("", symbol: "backward.end.fill", tip: "从头开始") { c.restart() }
         let options = ActionButton("显示", symbol: "slider.horizontal.3") { me?.showOptions() }
         optionsButton = options
+        handButton = ActionButton("手势", symbol: "hand.raised", tip: "用 3D 双手示范怎么弹") { me?.handsOn.toggle(); me?.arrange() }; handButton.setButtonType(.pushOnPushOff)
         let bar = NSView()
-        bar.fill(row(([modes, restart, play, speed] as [NSView]) + (hands.map { [$0] } ?? []) + [loop, faster, metronome, dots, spacer(), displays, options], spacing: 10), NSEdgeInsets(top: 8, left: 14, bottom: 8, right: 14))
+        bar.fill(row(([modes, restart, play, speed] as [NSView]) + (hands.map { [$0] } ?? []) + [loop, faster, metronome, dots, spacer(), displays, handButton, options], spacing: 10), NSEdgeInsets(top: 8, left: 14, bottom: 8, right: 14))
 
-        let area = stack([score, fall]); middle.fill(area)
+        area = stack([score, fall]); middle.fill(area)
         equal = fall.heightAnchor.constraint(equalTo: score.heightAnchor, multiplier: 0.8)
         for (box, text) in [(bannerBox, banner), (feedbackBox, feedback)] {
             box.wantsLayer = true; box.layer?.cornerRadius = 15; box.fill(text, NSEdgeInsets(top: 6, left: 16, bottom: 6, right: 16)); box.translatesAutoresizingMaskIntoConstraints = false; middle.addSubview(box)
@@ -61,12 +62,29 @@ final class FreePracticeView: NSView, PlayerPage {
     }
     required init?(coder: NSCoder) { fatalError() }
     private var optionsButton: NSView!
+    private var handButton: ActionButton!, hand: HandView?, area = NSStackView(), handHeight: NSLayoutConstraint?
+
+    /// 手势演示和分步学习共用开关：跟拍时默认关，其余默认开。
+    private var handsOn: Bool {
+        get { let p = Store.shared.prefs; return c.mode == .tempo ? p.handsInTempo ?? false : p.hands ?? true }
+        set { if c.mode == .tempo { Store.shared.prefs.handsInTempo = newValue } else { Store.shared.prefs.hands = newValue } }
+    }
 
     private func engrave() { let s = Store.shared; score.show(piece.sheet, piece.timeline, fingers: c.fingers(s.fingerMode), names: s.namesOnScore ? c.names(s.naming) : [:], scale: s.prefs.scoreScale) }
 
     private func arrange() {
-        score.isHidden = display == .fall; fall.isHidden = display == .staff
-        equal.isActive = display == .both
+        if handsOn, hand == nil { hand = HandView(c) }
+        let on = handsOn && hand != nil
+        handButton.state = on ? .on : .off
+        handHeight?.isActive = false; handHeight = nil
+        // 手势开着时，“两者”里的下落音符让位给手
+        equal.isActive = false
+        score.isHidden = display == .fall; fall.isHidden = display == .staff || (on && display == .both)
+        equal.isActive = display == .both && !on
+        if on, let hand {
+            if hand.superview == nil { area.insertArrangedSubview(hand, at: 1); hand.widthAnchor.constraint(equalTo: area.widthAnchor).isActive = true }
+            handHeight = hand.heightAnchor.constraint(equalTo: (display == .fall ? fall : score).heightAnchor, multiplier: 1.1); handHeight?.isActive = true
+        } else { hand?.removeFromSuperview(); hand = nil }
         displays.select(display)
     }
 

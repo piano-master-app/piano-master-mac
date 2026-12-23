@@ -59,7 +59,8 @@ final class GuidedPlayView: NSView {
     private let dots: BeatDots, play: ActionButton, count = CountInView(), hint = NSView(), middle = NSView()
     private var overlay: OverlayView?, shownOverlay = ""
     private var touched = false, heard = false
-    private var score: PracticeScoreView?
+    private var score: PracticeScoreView?, fall: NoteFallView?, hand: HandView?, area = NSView()
+    private var handButton: ActionButton!
 
     init(_ sheet: SheetMusic, _ timeline: Timeline, pieceID: String?, title: String, text: String, mode: PracticeMode, hands: Set<Hand>, speed: Double, anyPitch: Bool = false, view: PlayView, hints: HintMode,
          passPercent: Int, range: ClosedRange<Int>? = nil, doneLabel: String = "继续", onRun: @escaping (RunResult?) -> Void = { _ in }, onDone: @escaping () -> Void) {
@@ -71,19 +72,19 @@ final class GuidedPlayView: NSView {
         let layout = KeyLayout.fitting(notes.map(\.midi).min() ?? 60, notes.map(\.midi).max() ?? 72, 24)
         let head = NSView()
         play.controlSize = .large
-        head.fill(row([column([label(title, .title2, bold: true), label(text, .body, .secondaryLabelColor)], spacing: 3), spacer(), dots, play, ActionButton("跳过", onDone)], spacing: 12), NSEdgeInsets(top: 10, left: 20, bottom: 10, right: 16))
+        handButton = ActionButton("手势", symbol: "hand.raised", tip: "用 3D 双手示范怎么弹") { [weak self] in self?.toggleHands() }
+        handButton.setButtonType(.pushOnPushOff)
+        head.fill(row([column([label(title, .title2, bold: true), label(text, .body, .secondaryLabelColor)], spacing: 3), spacer(), dots, play, handButton, ActionButton("跳过", onDone)], spacing: 12), NSEdgeInsets(top: 10, left: 20, bottom: 10, right: 16))
 
-        var layers: [NSView] = []
         if view != .fall {
             let s = PlayerWindowController.shared.scoreView, store = Store.shared
-            score = s; layers.append(s)
+            score = s
             c.draw = { [weak s] in s?.run($0) }
             s.onReady = { [weak c] in c?.scoreReady() }; s.onMeasure = { _ in }
             s.show(sheet, timeline, fingers: c.fingers(store.fingerMode), names: store.namesOnScore ? c.names(store.naming) : [:], scale: store.prefs.scoreScale)
         }
-        if view != .staff { let f = NoteFallView(c, layout); f.showsFingers = Store.shared.fingerMode != .off; layers.append(f) }
-        let area = stack(layers)
-        if layers.count == 2 { layers[1].heightAnchor.constraint(equalTo: layers[0].heightAnchor, multiplier: 0.8).isActive = true }
+        if view != .staff { let f = NoteFallView(c, layout); f.showsFingers = Store.shared.fingerMode != .off; fall = f }
+        arrange()
         middle.fill(area)
         middle.addSubview(count)
         NSLayoutConstraint.activate([count.centerXAnchor.constraint(equalTo: middle.centerXAnchor), count.centerYAnchor.constraint(equalTo: middle.centerYAnchor)])
@@ -101,6 +102,31 @@ final class GuidedPlayView: NSView {
         refresh()
     }
     required init?(coder: NSCoder) { fatalError() }
+
+    // MARK: 手势
+
+    #if DEBUG || SELFTEST
+    var handForTest: HandView? { hand }
+    #endif
+
+    private var handsOn: Bool {
+        get { let p = Store.shared.prefs; return controller.mode == .tempo ? p.handsInTempo ?? false : p.hands ?? true }
+        set { if controller.mode == .tempo { Store.shared.prefs.handsInTempo = newValue } else { Store.shared.prefs.hands = newValue } }
+    }
+    private func toggleHands() { handsOn.toggle(); arrange() }
+
+    /// 上面曲谱（或下落音符），下面手势；开着手势时，“两者”里的下落音符让位给手。
+    private func arrange() {
+        if handsOn, hand == nil { hand = HandView(controller) }
+        let shown = handsOn && hand != nil
+        handButton.state = shown ? .on : .off
+        area.subviews.forEach { $0.removeFromSuperview() }
+        var layers: [NSView] = [score, shown && score != nil ? nil : fall].compactMap { $0 }
+        // 下落音符要紧贴键盘才对得上键，所以手势放在它上面、曲谱下面
+        if shown, let hand { layers.insert(hand, at: score == nil ? 0 : 1) } else { hand = nil }
+        area.fill(stack(layers))
+        if layers.count == 2 { layers[1].heightAnchor.constraint(equalTo: layers[0].heightAnchor, multiplier: shown ? (score == nil ? 0.87 : 1.15) : 0.8).isActive = true }
+    }
 
     func close() { controller.close(); score?.onReady = {}; score?.onMeasure = { _ in } }
 

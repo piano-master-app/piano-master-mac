@@ -16,13 +16,14 @@ enum SelfTest {
         return (URL(fileURLWithPath: a), URL(fileURLWithPath: b))
     }
 
-    nonisolated static var isOn: Bool { ["selftest", "syncserve", "libtest", "practicetest", "coursetest"].contains { UserDefaults.standard.string(forKey: $0) != nil } }
+    nonisolated static var isOn: Bool { ["selftest", "syncserve", "libtest", "practicetest", "coursetest", "handtest"].contains { UserDefaults.standard.string(forKey: $0) != nil } }
 
     static func start() {
         if let a = arguments { Task { await run(photo: a.photo, out: a.out) } }
         else if let out = UserDefaults.standard.string(forKey: "libtest") { Task { await library(URL(fileURLWithPath: out)) } }
         else if let out = UserDefaults.standard.string(forKey: "practicetest") { Task { await practice(URL(fileURLWithPath: out)) } }
         else if let out = UserDefaults.standard.string(forKey: "coursetest") { Task { await courses(URL(fileURLWithPath: out)) } }
+        else if let out = UserDefaults.standard.string(forKey: "handtest") { Task { await hands(URL(fileURLWithPath: out)) } }
         else if let port = UserDefaults.standard.string(forKey: "syncserve").flatMap(UInt16.init) { serve(port) }
     }
 
@@ -82,6 +83,31 @@ enum SelfTest {
             } catch { say("没导入 \(f.lastPathComponent)：\(error.localizedDescription)") }
         }
         say("导入 \(ok)/\(files.count) 份，最慢 \(String(format: "%.2f", slowest)) 秒")
+    }
+
+    /// `-handtest 输出目录 -storeDir 目录`：在分步学习里看手势演示，量一下流畅度。
+    static func hands(_ out: URL) async {
+        try? FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
+        let store = Store.shared, player = PlayerWindowController.shared
+        store.prefs.onboarded = true
+        for (song, stage, name) in [("czerny599-36", "s0-both", "双手慢合"), ("twinkle", "s0-right", "只练右手"), ("scale-C", "s0-listen", "试听音阶")] {
+            guard let p = try? await Library.load(song), let v = StageView(p, stage) else { say("打不开 \(song)"); continue }
+            player.show(v); await wait(1.8)
+            let c = v.guided.controller
+            if c.mode == .listen { c.play(); await wait(3) }
+            for a in HandAngle.allCases {
+                store.prefs.handAngle = a.rawValue; v.guided.handForTest?.look(a); await wait(0.5)
+                capture(player.window!, out.appendingPathComponent("\(name)-\(a.rawValue).png"))
+            }
+            let n = HandView.frames; await wait(2); say("\(name)：每秒 \((HandView.frames - n) / 2) 帧，算动作平均 \(String(format: "%.2f", HandView.cost * 1000)) 毫秒")
+        }
+        // 从头弹对一遍，看手跟不跟得上
+        if let p = try? await Library.load("twinkle"), let v = StageView(p, "s0-right") {
+            player.show(v); await wait(1.5); let c = v.guided.controller
+            for i in 0..<6 { for k in c.keys.snapshot().hints.keys { c.touchDown(k); await wait(0.12); c.touchUp(k) }; await wait(0.3); if i == 3 { capture(player.window!, out.appendingPathComponent("弹到一半.png")) } }
+        }
+        if let p = try? await Library.load("ode") { player.show(FreePracticeView(p)); await wait(2); capture(player.window!, out.appendingPathComponent("自由练习.png")) }
+        player.close(); store.flush(); exit(0)
     }
 
     /// `-coursetest 输出目录 -storeDir 目录`：做课包、写讲解、排序、保存、上课、导出、删除、再导入。
