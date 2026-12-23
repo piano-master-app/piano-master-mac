@@ -13,11 +13,10 @@ settings:
     SWIFT_VERSION: "5.0"
     MACOSX_DEPLOYMENT_TARGET: "14.0"
     ENABLE_HARDENED_RUNTIME: YES
-    DEVELOPMENT_TEAM: T8F5T6HKG8
     DEAD_CODE_STRIPPING: YES
     GENERATE_INFOPLIST_FILE: NO
     SWIFT_STRICT_CONCURRENCY: minimal
-    # 本地开发用 ad-hoc 签名；要发给别人时再换 Developer ID（见 AGENTS.md）
+    # 本地开发用 ad-hoc 签名，不需要开发者账号；要发给别人时再换 Developer ID
     CODE_SIGN_STYLE: Manual
     CODE_SIGN_IDENTITY: "-"
 
@@ -71,6 +70,10 @@ targets:
         buildPhase: resources
       # 手势演示的手和琴键模型，与安卓端相同，由 tools/hand/bake.py 生成
       - path: Resources/hand
+        type: folder
+        buildPhase: resources
+      # 本程序和用到的第三方作品的许可证，界面里能看
+      - path: Resources/licenses
         type: folder
         buildPhase: resources
       # 课程、内置曲目，由安卓工程导出（见 docs/practice-content.md），不要手改

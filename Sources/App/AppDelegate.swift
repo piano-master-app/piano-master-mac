@@ -52,14 +52,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     }
     func userNotificationCenter(_ c: UNUserNotificationCenter, willPresent n: UNNotification) async -> UNNotificationPresentationOptions { [.banner] }
 
+    @objc func showLicenses(_ s: Any?) { MainActor.assumeIsolated { LicensesWindowController.shared.showWindow(s) } }
     @objc func showAbout(_ s: Any?) {
         let credits = """
-            识谱：Uses homr（AGPL-3.0，附加条款见许可说明），模型权重 CC BY-SA 4.0，作者 Christian Liebhardt 等
+            自由软件，GPL-3.0 或更新版本，不提供担保。
+
+            Uses homr (https://github.com/liebharc/homr), licensed under AGPL-3.0
+            模型权重 CC BY-SA 4.0，作者 Christian Liebhardt 等
             排版：Verovio（LGPL-3.0），RISM Digital Center
-            钢琴音色：Salamander Grand Piano（CC-BY 3.0），Alexander Holm
-            手势演示：动作算法改写自 OpenPiano（MIT，© 2026 OpenPiano Contributors），手模型 Dan Ulrich / Blender Studio（CC0）
+            钢琴音色：Salamander Grand Piano（CC BY 3.0），Alexander Holm
+            手势演示：改写自 OpenPiano（MIT），手模型 Dan Ulrich / Blender Studio（CC0）
             乐谱字体：Bravura（SIL OFL 1.1），Steinberg
-            运行环境：Python、ONNX Runtime、OpenCV、NumPy
+
+            全部许可证见“帮助”菜单里的“开源许可”。
             """
         NSApp.orderFrontStandardAboutPanel(options: [.credits: NSAttributedString(string: credits, attributes: [.font: NSFont.systemFont(ofSize: 11), .foregroundColor: NSColor.secondaryLabelColor])])
     }
@@ -91,6 +96,7 @@ enum MainMenu {
         wm.addItem(item("最小化", #selector(NSWindow.performMiniaturize), "m")); wm.addItem(item("缩放", #selector(NSWindow.performZoom))); wm.addItem(line()); wm.addItem(item("主窗口", #selector(AppDelegate.showMain), "0")); wm.addItem(item("平板", #selector(AppDelegate.showPads), "9"))
         wm.addItem(line()); wm.addItem(item("全部移到最前", #selector(NSApplication.arrangeInFront)))
         window.submenu = wm; main.addItem(window); NSApp.windowsMenu = wm
+        menu("帮助", [item("开源许可", #selector(AppDelegate.showLicenses))]); NSApp.helpMenu = main.items.last?.submenu
         return main
     }
 }

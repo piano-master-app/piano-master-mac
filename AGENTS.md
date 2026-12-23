@@ -1,7 +1,7 @@
 # AGENTS.md — Piano Master（macOS）
 
-钢琴学习应用 Piano Master 的桌面端。安卓端在 `/Users/xvan/Project/08_Android/piano-master`。
-定位（2026-12-23 用户定）：平板应用的**完整桌面版**，并与平板用 Bonjour 配对同步、替平板识谱。
+钢琴学习应用 Piano Master 的桌面端。安卓端在另一个仓库 `piano-master`，本机上的位置写在 `local.env`（见下）。
+定位：平板应用的**完整桌面版**，并与平板用 Bonjour 配对同步、替平板识谱。
 
 现状：识谱与核对、曲库、与平板的配对同步、完整练习功能（课程、分步学曲、跟拍评分、识谱练习、练习记录）都已完成。
 
@@ -18,12 +18,14 @@ scripts/practicetest.sh 输出目录      # 各页面截图，并用虚拟琴从
 scripts/libtest.sh 数据目录 输出目录 [曲谱目录]  # 曲库和平板窗口的截图与修改、删除检查；给了曲谱目录就逐份导入（只读）
 scripts/coursetest.sh 输出目录        # 做课包、写讲解、排序、上课、导出、删除、再导入
 scripts/handtest.sh 输出目录          # 手势演示各个角度的截图和流畅度
+scripts/setup-engine.sh             # 装好开发用的识谱引擎（会调用 get-models.sh 下载模型）
 scripts/build-engine.sh             # 组装可分发的引擎到 build/engine（约 400 MB）
 CONFIG=Release scripts/build.sh     # 正式版，引擎装进程序包
 ```
 
-引擎开发环境：`cd engine && $(pyenv prefix)/bin/python -m venv .venv && uv pip install --python .venv/bin/python -e ".[dev]"`，
-模型放 `engine/models`（来源见 `engine/README.md`）。这台机器 pyenv 的 3.13.11 缺 ssl 模块，pip 不能联网，所以用 uv 装包。
+引擎开发环境：`scripts/setup-engine.sh` 一次装好（Python 环境、依赖、模型），见 `engine/README.md`。
+
+两端对接和核对课包的脚本要用到安卓仓库：在根目录建 `local.env`（不进仓库），写一行 `ANDROID_REPO=<安卓仓库路径>`；不写就找隔壁的 `../piano-master`。
 
 ## 结构
 
@@ -49,10 +51,9 @@ engine/synth/       随机练习曲生成器（答案 + 仿真照片）    engin
 - 判定在 `practice` 队列里每 4 毫秒推进一次，界面只读 `PracticeController` 在主线程上的属性；MIDI 回调在 CoreMIDI 的线程上。
 - 窗口被完全挡住时系统会暂停网页的动画回调，`practice.html` 里有定时后备；自检的窗口在最底层，另外关掉了遮挡检测。
 - **课包**（`docs/course-format.md`，两个仓库各一份，保持一致）存在曲库里，扩展名 `pmcourse`，编号就是课包自己的 `id`；`Store.entries` 不含课包，课包在 `Store.courses`。课的编号是“课包:课”，曲子是“课包:曲谱键”。
-- **手势演示**见 `docs/hand-motion.md`：动作在 `PracticeKit/Hand`，与安卓端逐行对应；画面用 Metal，着色器是资源文件、启动时编译（这台机器没装 Metal 工具链）。`Prefs` 新增的项要用可选值，否则旧的 `local.json` 会读不出来，配对信息就丢了。
+- **手势演示**见 `docs/hand-motion.md`：动作在 `PracticeKit/Hand`，与安卓端逐行对应；画面用 Metal，着色器是资源文件、启动时编译（不要求装 Metal 工具链）。`Prefs` 新增的项要用可选值，否则旧的 `local.json` 会读不出来，配对信息就丢了。
 - 音频回调里不分配内存、不等锁：只尝试加锁取指令，拿不到就下一周期再取。
 - 练习窗口全程序只有一个，曲谱网页也只有一份（载入较慢），换内容时重复使用。
-- 用户平时直接运行 `build/DerivedData/.../Release` 里的程序，**它在运行时不要重编 Release**，需要时换 `-derivedDataPath`。
 
 - **协议和合并规则有两份实现**（这里的 SyncKit 和安卓仓库的 `sync/`），改一边必须同时改另一边和 `docs/sync-protocol.md`；
   `docs/sync-vectors` 由安卓端测试生成（`:sync:test -PwriteVectors`），生成后复制过来。

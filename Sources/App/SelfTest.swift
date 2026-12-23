@@ -161,6 +161,7 @@ enum SelfTest {
         for s in MainWindowController.Section.allCases { main.show(s); await wait(0.6); capture(main.window!, out.appendingPathComponent("main-\(s).png")) }
         say("识别到的琴：\(midi.devices.map(\.name))")
         SettingsWindowController.shared.showWindow(nil); await wait(0.4); capture(SettingsWindowController.shared.window!, out.appendingPathComponent("settings.png")); SettingsWindowController.shared.close()
+        LicensesWindowController.shared.showWindow(nil); await wait(0.4); capture(LicensesWindowController.shared.window!, out.appendingPathComponent("licenses.png")); LicensesWindowController.shared.close()
 
         // 课程：前几步截图
         Practice.lesson("start-1"); await wait(1.2)

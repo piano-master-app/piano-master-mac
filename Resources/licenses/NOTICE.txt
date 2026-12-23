@@ -1,0 +1,53 @@
+Piano Master（macOS）
+Copyright (C) 2026 xVanTuring
+
+本程序是自由软件，以 GNU 通用公共许可证第 3 版（或更新的版本，由你选择）发布，可以自由使用、修改和再分发。
+本程序不提供任何担保，详见许可证全文（GPL-3.0）。
+
+程序里用到了下面这些作品，它们仍按各自的许可证授权。
+
+homr　照片识谱
+  Uses homr (https://github.com/liebharc/homr), licensed under AGPL-3.0
+  作者：Christian Liebhardt 等。版本 1.0.0，未作修改；附加条款见 homr-exception。
+  模型权重：许可 CC BY-SA 4.0，https://creativecommons.org/licenses/by-sa/4.0/，未作修改。
+
+Verovio 6.5.0　排版曲谱
+  https://www.verovio.org　RISM Digital Center
+  许可：LGPL-3.0。独立文件 engraver/verovio-toolkit-wasm.js，未作修改，可以自行替换。
+  源代码：https://github.com/rism-digital/verovio
+
+Salamander Grand Piano　钢琴音色
+  作者：Alexander Holm
+  许可：CC BY 3.0，https://creativecommons.org/licenses/by/3.0/
+  改动：取自 Tone.js 提供的精简版，裁掉开头静音、截短，转为 IMA ADPCM。
+
+Bravura　乐谱字体
+  Copyright (c) Steinberg Media Technologies GmbH
+  许可：SIL Open Font License 1.1
+
+OpenPiano　手势演示的动作算法
+  https://github.com/qiao/openpiano　Copyright (c) 2026 OpenPiano Contributors
+  许可：MIT。算法已改写，并按教学需要调整。
+
+Hand - Realistic　手的三维模型
+  作者：Dan Ulrich，出自 Blender Studio Human Base Meshes
+  许可：CC0 1.0
+
+识谱引擎的运行环境（只在正式版的程序包里，许可证全文在 Contents/Resources/engine 的各软件目录中）
+  Python 3.13　PSF-2.0
+  certifi 2026.11.20　MPL-2.0
+  charset-normalizer 3.5.3　MIT
+  flatbuffers 26.12.11　Apache-2.0
+  idna 3.22　BSD-3-Clause
+  numpy 2.5.5　BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0
+  onnxruntime 1.32.0　MIT
+  opencv-python-headless 5.1.0.95　Apache-2.0，内含 FFmpeg（LGPL-2.1）等动态库，见该目录的 LICENSE-3RD-PARTY.txt
+  packaging 26.4　Apache-2.0 OR BSD-2-Clause
+  pillow 13.0.0　MIT-CMU
+  protobuf 7.37.1　BSD-3-Clause
+  pypdfium2 5.16.0　BSD-3-Clause / Apache-2.0，内含 PDFium（BSD-3-Clause）等
+  requests 2.34.2　Apache-2.0
+  typing_extensions 4.16.0　PSF-2.0
+  urllib3 2.8.1　MIT
+
+内置曲目是民歌、童谣和已进入公有领域的作品，由本项目重新记谱。

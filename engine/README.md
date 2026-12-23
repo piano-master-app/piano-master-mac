@@ -2,6 +2,16 @@
 
 照片 → MusicXML，另外给出每个音在照片上的位置、指法数字和可疑处。由桌面端作为子进程启动（`python -m pm_engine.worker`）。
 
+## 安装
+
+```sh
+scripts/setup-engine.sh                      # 在仓库根目录运行：建 Python 环境、装依赖、下载模型
+cd engine && .venv/bin/python -m pytest -q   # 确认能用
+```
+
+需要 Python 3.12 以上，或装有 [uv](https://docs.astral.sh/uv/)。模型约 170 MB。
+Debug 版的程序直接用这里的环境；正式版用 `scripts/build-engine.sh` 组装一份装进程序包。
+
 ## 步骤
 
 1. **去透字**（`clean.py`）：拉平光照，去掉背面透过来的字。按“够深 / 挨着浓墨 / 长直线”三路判断，结果只当遮罩，保留原灰度。
@@ -33,12 +43,11 @@ eval/run_photo.sh eval/truth/czerny599-36.json 照片…
 
 ## 模型
 
-`engine/models` 不进仓库。文件名和校验值见 `models.sha256`，从 homr 的发布页下载对应的 zip 解压：
-`https://github.com/liebharc/homr/releases/download/onnx_checkpoints/<文件名去掉 .onnx>.zip`
+`engine/models` 不进仓库。`scripts/get-models.sh` 从 homr 的发布页下载，并按 `models.sha256` 核对。
 
 数字分类器重新训练（只用字体合成样本，约 40 秒）：`.venv/bin/python train/train_digits.py --bravura ../Resources/engraver/Bravura.otf`
 
 ## 许可
 
-- homr：AGPL-3.0，附加条款允许与其他许可的代码组合分发，条件是注明 “Uses homr” 并公开对它的修改（目前没有修改）。
+- homr：AGPL-3.0，附加条款允许与其他许可的代码组合分发，条件是在“关于”里写明 “Uses homr (https://github.com/liebharc/homr), licensed under AGPL-3.0”，并公开对它的修改（目前没有修改）。
 - homr 模型权重：CC BY-SA 4.0，需署名。

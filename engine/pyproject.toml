@@ -3,6 +3,7 @@ name = "pm-engine"
 version = "0.1.0"
 description = "Piano Master 桌面端的识谱引擎：去透字、homr 识谱、指法数字识别"
 requires-python = ">=3.12"
+license = { text = "GPL-3.0-or-later" }
 dependencies = [
     "homr==1.0.0",
     "numpy",

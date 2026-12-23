@@ -3,7 +3,8 @@
 # 用法：scripts/synctest.sh [照片]    给了照片就连识谱一起测
 set -uo pipefail
 cd "$(dirname "$0")/.."
-android="${ANDROID_REPO:-/Users/xvan/Project/08_Android/piano-master}"; port=18765
+[ -f local.env ] && . ./local.env
+android="${ANDROID_REPO:-../piano-master}"; port=18765
 store="$(mktemp -d)"; log=build/synctest.log
 export JAVA_HOME="${JAVA_HOME:-/Applications/Android Studio.app/Contents/jbr/Contents/Home}"
 build/DerivedData/Build/Products/Debug/PianoMaster.app/Contents/MacOS/PianoMaster -syncserve $port -storeDir "$store" -ApplePersistenceIgnoreState YES -NSApplicationCrashOnExceptions YES > "$log" 2>&1 & pid=$!

@@ -1,6 +1,13 @@
 # Piano Master（macOS）
 
-钢琴学习应用 Piano Master 的桌面端。
+钢琴学习应用 Piano Master 的桌面端。免费、开源，没有账号，没有广告；识谱在本机完成，不联网。
+
+*The macOS companion to Piano Master, a free, open-source piano learning app: guided courses, MIDI practice, a 3D hand demo, optical music recognition from photos, and encrypted local sync with the Android app. The interface is in Chinese.*
+
+![手势演示](docs/images/lesson.png)
+![课包](docs/images/course.png)
+
+目前是早期版本：课程讲解和手势还没有请钢琴老师审过，识谱用真实照片测得也不多。
 
 **练琴**
 
@@ -36,8 +43,29 @@
 | ⌫ | 删除 | T | 延音线 |
 | Tab | 下一处可疑 | 空格 | 试听 / 停止 |
 
-## 开发
+## 从源码编译
 
-见 [AGENTS.md](AGENTS.md)。
+需要 macOS 14 以上、Xcode、[XcodeGen](https://github.com/yonaskolb/XcodeGen)。
 
-Uses [homr](https://github.com/liebharc/homr)。排版使用 [Verovio](https://www.verovio.org)（LGPL-3.0），乐谱字体 Bravura（SIL OFL 1.1）。
+```sh
+scripts/build.sh        # 编译到 build/DerivedData
+open build/DerivedData/Build/Products/Debug/PianoMaster.app
+```
+
+这样编译出来的可以练琴、导入曲谱、和平板同步。要用照片识谱，再运行 `scripts/setup-engine.sh` 装识谱引擎（会下载约 170 MB 模型），见 [engine/README.md](engine/README.md)。
+
+更多脚本、目录结构和改代码时要注意的地方见 [AGENTS.md](AGENTS.md)。
+
+## 参与
+
+见 [CONTRIBUTING.md](CONTRIBUTING.md)。
+
+## 许可
+
+Copyright (C) 2026 xVanTuring。以 [GPL-3.0](LICENSE) 或更新版本发布，不提供任何担保。
+
+Uses homr (https://github.com/liebharc/homr), licensed under AGPL-3.0.
+它和本程序的其余部分一起分发时，要同时遵守 AGPL-3.0；模型权重是 CC BY-SA 4.0。
+
+用到的全部第三方作品见 [NOTICE.txt](Resources/licenses/NOTICE.txt)，程序里在“帮助 → 开源许可”也能看到。
+你用本程序制作或导出的曲谱、课包归你自己，不受本许可证约束。
