@@ -53,7 +53,7 @@ final class PadWindowController: NSWindowController, NSWindowDelegate {
             add(row([p, ActionButton("取消") { [store] in store.setPairing(false) }]))
         } else {
             add(label("和平板互通", .title3, bold: true))
-            add(label("配对后，曲谱、练习记录和课程进度自动同步，平板拍的谱子由这台 Mac 识别。只在同一个无线网内直接传输，全程加密，不经过服务器。", .body, .secondaryLabelColor))
+            add(label("配对后，曲谱、练习记录和课程进度自动同步，平板拍的谱子由这台 Mac 识别。可以配对多台平板，进度和曲谱会合在一起。只在同一个无线网内直接传输，全程加密，不经过服务器。", .body, .secondaryLabelColor))
             add(ActionButton("配对新平板") { [store] in store.setPairing(true) })
         }
         if let e = store.server.problem { let l = label(e, .callout, .systemRed); add(l) }

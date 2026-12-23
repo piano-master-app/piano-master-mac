@@ -284,15 +284,18 @@ final class Store {
         case "sync":
             let theirs = try JSONDecoder().decode(SyncState.self, from: JSONEncoder().encode(body))
             merge(theirs, from: device.id)
-            let mine = try JSONDecoder().decode(JSONValue.self, from: JSONEncoder().encode(state))
-            let want = Set(state.items.filter { !$0.value.deleted && !$0.value.sha.isEmpty && local.have[$0.key] != $0.value.sha }.map(\.value.sha))
+            let missing = state.items.filter { !$0.value.deleted && !$0.value.sha.isEmpty && local.have[$0.key] != $0.value.sha }, want = Set(missing.map(\.value.sha))
+            // 文件还没传到这台 Mac 的，先不告诉别的平板，免得它来取却取不到；传到以后再通知（arrived）
+            var visible = state
+            for (id, r) in missing where theirs.items[id]?.sha != r.sha { visible.items[id] = nil }
+            let mine = try JSONDecoder().decode(JSONValue.self, from: JSONEncoder().encode(visible))
             return (.object(["state": mine, "want": .array(want.sorted().map { .string($0) })]), Data())
         case "get":
             guard let sha = body["sha"]?.string, let id = local.have.first(where: { $0.value == sha })?.key, let url = url(id) else { throw SyncError("missing", "Mac 上没有这个文件") }
             return (none, try Data(contentsOf: url))
         case "put":
             guard let sha = body["sha"]?.string, sha256Hex(blob) == sha else { throw SyncError("badFile", "文件传输不完整") }
-            receive(sha, blob)
+            if receive(sha, blob) { arrived(from: device.id) }
             return (none, Data())
         case "recognize":
             try accept(device, body)
@@ -312,14 +315,26 @@ final class Store {
         changed(from: device)
     }
 
-    /// 收到文件：是曲库缺的就入库，否则当作待识别的照片暂存在内存里。
-    private func receive(_ sha: String, _ data: Data) {
+    /// 曲谱文件传到后通知其他平板。一次传很多份时合成一次通知。
+    private func arrived(from device: String) {
+        senders.insert(device)
+        announcing?.cancel()
+        announcing = Task {
+            try await Task.sleep(for: .milliseconds(300))
+            let from = senders; senders = []
+            server.broadcast("changed", except: from.count == 1 ? from.first : nil)
+        }
+    }
+    private var senders: Set<String> = [], announcing: Task<Void, Error>?
+
+    /// 收到文件：是曲库缺的就入库，返回真；否则当作待识别的照片暂存在内存里。
+    private func receive(_ sha: String, _ data: Data) -> Bool {
         let ids = state.items.filter { !$0.value.deleted && $0.value.sha == sha && local.have[$0.key] != sha }.map(\.key)
         if ids.isEmpty {
             uploads.removeAll { $0.sha == sha }
             uploads.append((sha, data))
             while uploads.count > 40 || uploads.reduce(0, { $0 + $1.data.count }) > 400 << 20 { uploads.removeFirst() }
-            return
+            return false
         }
         for id in ids {
             guard let url = url(id) else { continue }
@@ -331,6 +346,7 @@ final class Store {
             }
         }
         saveLocal(); notify()
+        return true
     }
 
     // MARK: 替平板识谱
