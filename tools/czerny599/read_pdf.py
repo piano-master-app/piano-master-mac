@@ -568,7 +568,8 @@ def fingers(s, ev, report, number):
         for g in st: g.used = True
         if len(st) > len(hs): report.append(f"{number} 第 {e.m} 小节：{len(st)} 个指法 {[g.n for g in st]} 对 {len(hs)} 个音，位置 {st[0].x:.0f},{st[0].y:.0f}")
         pick = hs if len(hs) <= len(st) else hs[:len(st)] if above else hs[-len(st):]
-        if len(st) == 1 < len(hs) and st[0].n in (1, 5): pick = hs[:1] if (st[0].n == 5) == (e.staff == 0) else hs[-1:]  # 和弦只标了一根：右手 5 指在最高音、1 指在最低音，左手相反
+        if len(st) < len(hs) and len({g.n for g in st} & {1, 5}) == 1:  # 和弦只标了几根：右手 5 指在最高音、1 指在最低音，左手相反，其余的挨着它排
+            pick = hs[:len(st)] if any(g.n == 5 for g in st) == (e.staff == 0) else hs[-len(st):]
         for h, g in zip(pick, st): h.finger = g; g.above = above
 
 

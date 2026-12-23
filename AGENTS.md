@@ -39,6 +39,7 @@ Resources/content/  课程和内置曲目，由安卓工程导出，不要手改
 Resources/piano/    钢琴采样，与安卓端相同
 Resources/hand/     手势演示的手和琴键模型（tools/hand/bake.py 生成），与安卓端相同
 engine/pm_engine/   识谱引擎（Python），见 engine/README.md
+tools/czerny599/    从制谱软件导出的 PDF 读谱、做课包；做新书或改这本，按 `.claude/skills/score-pdf-to-course` 的步骤来
 engine/synth/       随机练习曲生成器（答案 + 仿真照片）    engine/eval/  评测脚本与标准答案
 ```
 
