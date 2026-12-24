@@ -5,12 +5,12 @@
 #       RELEASE=1 SIGN=1 …                再按发布的方式签名，确认签名后引擎还能用
 set -uo pipefail
 cd "$(dirname "$0")/.."
-out="${2:-build/selftest}"; app=build/DerivedData/Build/Products/Debug
+out="${2:-build/selftest}"; app=build/DerivedData.noindex/Build/Products/Debug
 if [ "${RELEASE:-}" = 1 ]; then
     xcodegen generate >/dev/null
-    xcodebuild -project PianoMaster.xcodeproj -scheme PianoMaster -configuration Release -derivedDataPath build/SelfTestRelease \
+    xcodebuild -project PianoMaster.xcodeproj -scheme PianoMaster -configuration Release -derivedDataPath build/SelfTestRelease.noindex \
         SWIFT_ACTIVE_COMPILATION_CONDITIONS=SELFTEST build 2>&1 | grep -E "error: |BUILD " | grep -v DVTPlugIn
-    app=build/SelfTestRelease/Build/Products/Release
+    app=build/SelfTestRelease.noindex/Build/Products/Release
     if [ "${SIGN:-}" = 1 ]; then scripts/sign-app.sh "$app/PianoMaster.app" || exit 1; fi
 fi
 "$app/PianoMaster.app/Contents/MacOS/PianoMaster" -selftest "$1" -selftestOut "$out" -storeDir "$PWD/build/selftest-store" ${PM_LANG:+-AppleLanguages "($PM_LANG)"} -ApplePersistenceIgnoreState YES -NSApplicationCrashOnExceptions YES > build/selftest.log 2>&1 & pid=$!

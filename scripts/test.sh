@@ -8,7 +8,7 @@ cd "$(dirname "$0")/.."
 xcodegen generate >/dev/null
 ( cd engine && .venv/bin/python -m pytest -q 2>&1 | tail -15 ) & py=$!
 TEST_RUNNER_PM_SAMPLES="${PM_SAMPLES:-}" TEST_RUNNER_PM_COURSE_FILE="${PM_COURSE_FILE:-}" TEST_RUNNER_PM_REAL_SCORES="${PM_REAL_SCORES:-}" xcodebuild -project PianoMaster.xcodeproj -scheme ScoreKit -configuration Debug \
-    -derivedDataPath build/DerivedData test 2>&1 | grep -E "error:|failed \(|passed \(|skipped \(|TEST |Executed"
+    -derivedDataPath build/DerivedData.noindex test 2>&1 | grep -E "error:|failed \(|passed \(|skipped \(|TEST |Executed"
 swift=$?
 wait $py; engine=$?
 [ $swift -eq 0 ] && [ $engine -eq 0 ]

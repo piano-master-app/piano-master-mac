@@ -7,7 +7,7 @@ cd "$(dirname "$0")/.."
 android="${ANDROID_REPO:-../piano-master}"; port=18765
 store="$(mktemp -d)"; log=build/synctest.log
 export JAVA_HOME="${JAVA_HOME:-/Applications/Android Studio.app/Contents/jbr/Contents/Home}"
-build/DerivedData/Build/Products/Debug/PianoMaster.app/Contents/MacOS/PianoMaster -syncserve $port -storeDir "$store" -ApplePersistenceIgnoreState YES -NSApplicationCrashOnExceptions YES > "$log" 2>&1 & pid=$!
+build/DerivedData.noindex/Build/Products/Debug/PianoMaster.app/Contents/MacOS/PianoMaster -syncserve $port -storeDir "$store" -ApplePersistenceIgnoreState YES -NSApplicationCrashOnExceptions YES > "$log" 2>&1 & pid=$!
 trap 'kill $pid 2>/dev/null; wait $pid 2>/dev/null; rm -rf "$store"' EXIT
 for _ in $(seq 20); do grep -q 已启动 "$log" && break; sleep 0.3; done
 photo=(); [ $# -gt 0 ] && photo=(-PsyncPhoto="$1")

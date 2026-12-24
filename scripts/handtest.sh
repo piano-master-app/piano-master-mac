@@ -3,7 +3,7 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 out="${1:-build/handtest}"; store="$(mktemp -d)"; trap 'rm -rf "$store"' EXIT
-app="${APP:-build/DerivedData/Build/Products/Debug/PianoMaster.app}"
+app="${APP:-build/DerivedData.noindex/Build/Products/Debug/PianoMaster.app}"
 "$app/Contents/MacOS/PianoMaster" -handtest "$PWD/$out" -storeDir "$store" -ApplePersistenceIgnoreState YES -NSApplicationCrashOnExceptions YES > build/handtest.log 2>&1 & pid=$!
 for _ in $(seq 50); do kill -0 $pid 2>/dev/null || break; sleep 1; done
 kill $pid 2>/dev/null && echo "超时，已结束"

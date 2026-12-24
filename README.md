@@ -56,8 +56,8 @@ MuseScore 这类软件导出的 PDF，拖进来就自动读完，指法、连线
 需要 macOS 14 以上、Xcode、[XcodeGen](https://github.com/yonaskolb/XcodeGen)。
 
 ```sh
-scripts/build.sh        # 编译到 build/DerivedData
-open build/DerivedData/Build/Products/Debug/PianoMaster.app
+scripts/build.sh        # 编译到 build/DerivedData.noindex
+open build/DerivedData.noindex/Build/Products/Debug/PianoMaster.app
 ```
 
 这样编译出来的可以练琴、导入曲谱、和平板同步。要用照片识谱，再运行 `scripts/setup-engine.sh` 装识谱引擎（会下载约 170 MB 模型），见 [engine/README.md](engine/README.md)。

@@ -1,7 +1,8 @@
 #!/bin/bash
 # 做安装包，分两步，中间留给人试用：
-#   scripts/release.sh             编译、签名、公证，得到 build/release/PianoMaster-<版本>.dmg，不上传
+#   scripts/release.sh             编译、签名、公证，得到 build/release.noindex/PianoMaster-<版本>.dmg，不上传
 #   scripts/release.sh --publish 说明.md   把上一步的安装包发到 GitHub Releases（内容要已提交并推送）
+# build 下放应用的目录都带 .noindex，Spotlight 不收录，免得搜到一堆开发版。
 # 版本号在 project.yml 的 MARKETING_VERSION，每次发布前改它，并把 CURRENT_PROJECT_VERSION 加 1。
 # local.env 里要有 SIGN_TEAM=<开发者团队编号> 和 NOTARY_PROFILE=<notarytool store-credentials 存的名字>
 set -euo pipefail
@@ -9,7 +10,7 @@ set -euo pipefail
 [ -n "${PM_AWAKE:-}" ] || PM_AWAKE=1 exec caffeinate -di "$0" "$@"
 cd "$(dirname "$0")/.."; [ -f local.env ] && . ./local.env
 export PATH="/opt/homebrew/bin:$PATH"
-version="$(sed -n 's/.*MARKETING_VERSION: "\(.*\)"/\1/p' project.yml)"; out=build/release; app="$out/Piano Master.app"; dmg="$out/PianoMaster-$version.dmg"
+version="$(sed -n 's/.*MARKETING_VERSION: "\(.*\)"/\1/p' project.yml)"; out=build/release.noindex; app="$out/Piano Master.app"; dmg="$out/PianoMaster-$version.dmg"
 # 当前全部内容（含没提交的）的指纹，用来保证发布的包和提交的代码是同一份
 tree() { local i; i="$(mktemp -u)"; cp "$(git rev-parse --git-path index)" "$i"; GIT_INDEX_FILE="$i" git add -A; GIT_INDEX_FILE="$i" git write-tree; rm -f "$i"; }
 

@@ -54,8 +54,8 @@ Drop in a PDF exported from software such as MuseScore and it is read straight a
 You need macOS 14 or later, Xcode and [XcodeGen](https://github.com/yonaskolb/XcodeGen).
 
 ```sh
-scripts/build.sh        # builds into build/DerivedData
-open build/DerivedData/Build/Products/Debug/PianoMaster.app
+scripts/build.sh        # builds into build/DerivedData.noindex
+open build/DerivedData.noindex/Build/Products/Debug/PianoMaster.app
 ```
 
 This build can practise, import scores and sync with tablets. To recognise photos, also run `scripts/setup-engine.sh`, which installs the recognition engine and downloads about 170 MB of models. See [engine/README.md](engine/README.md) (Chinese).
