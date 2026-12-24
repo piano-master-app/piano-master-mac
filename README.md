@@ -1,8 +1,8 @@
 # Piano Master（macOS）
 
-钢琴学习应用 [Piano Master](https://github.com/piano-master-app/piano-master) 的桌面端。免费、开源，没有账号，没有广告；识谱在本机完成，不联网。
+**简体中文** · [English](README.en.md) · [网站](https://piano-master-app.github.io/piano-master/)
 
-*The macOS companion to [Piano Master](https://github.com/piano-master-app/piano-master), a free, open-source piano learning app: guided courses, MIDI practice, a 3D hand demo, optical music recognition from photos, and encrypted local sync with the Android app. The interface is in Chinese.*
+钢琴学习应用 [Piano Master](https://github.com/piano-master-app/piano-master) 的桌面端。免费、开源，没有账号，没有广告；识谱在本机完成，不联网。
 
 ![手势演示](docs/images/lesson.png)
 ![课包](docs/images/course.png)
