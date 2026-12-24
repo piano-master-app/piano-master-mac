@@ -9,6 +9,8 @@
 
 **下载**：[最新安装包](https://github.com/piano-master-app/piano-master-mac/releases/latest)（macOS 14 以上，Apple 芯片）· [课包](https://github.com/piano-master-app/piano-master-courses)
 
+界面有中文和英文，跟随系统，也可以在设置里选。
+
 目前是早期版本：课程讲解和手势还没有请钢琴老师审过，识谱用真实照片测得也不多。
 
 **练琴**

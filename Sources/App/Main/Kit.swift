@@ -121,7 +121,7 @@ func primary(_ title: String, symbol: String? = nil, _ run: @escaping () -> Void
 final class SegmentsView<T: Equatable>: NSSegmentedControl {
     private var items: [T] = [], run: (T) -> Void = { _ in }
     convenience init(_ items: [T], _ selected: T, _ name: (T) -> String, _ run: @escaping (T) -> Void) {
-        self.init(labels: items.map(name), trackingMode: .selectOne, target: nil, action: nil)
+        self.init(labels: items.map { tr(name($0)) }, trackingMode: .selectOne, target: nil, action: nil)
         self.items = items; self.run = run; target = self; action = #selector(fire); select(selected)
         refusesFirstResponder = true
     }
@@ -143,6 +143,6 @@ final class BarView: NSView {
 
 func stars(_ n: Int, _ size: CGFloat) -> NSStackView { row((0..<3).map { symbol($0 < n ? "star.fill" : "star", size, $0 < n ? Palette.amber : .tertiaryLabelColor) }, spacing: 4) }
 
-func difficultyWord(_ d: Int) -> String { d <= 2 ? "入门" : d <= 4 ? "初级" : d <= 6 ? "中级" : d <= 8 ? "较难" : "高级" }
+func difficultyWord(_ d: Int) -> String { d <= 2 ? loc("入门") : d <= 4 ? loc("初级") : d <= 6 ? loc("中级") : d <= 8 ? loc("较难") : loc("高级") }
 func clockText(_ ms: Double) -> String { String(format: "%d:%02d", Int(ms / 1000) / 60, Int(ms / 1000) % 60) }
-func modeName(_ m: PracticeMode) -> String { switch m { case .listen: "试听"; case .wait: "等待"; case .tempo: "跟拍" } }
+func modeName(_ m: PracticeMode) -> String { switch m { case .listen: loc("试听"); case .wait: loc("等待"); case .tempo: loc("跟拍") } }

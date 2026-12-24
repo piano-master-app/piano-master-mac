@@ -13,7 +13,7 @@ if [ "${RELEASE:-}" = 1 ]; then
     app=build/SelfTestRelease/Build/Products/Release
     if [ "${SIGN:-}" = 1 ]; then scripts/sign-app.sh "$app/PianoMaster.app" || exit 1; fi
 fi
-"$app/PianoMaster.app/Contents/MacOS/PianoMaster" -selftest "$1" -selftestOut "$out" -storeDir "$PWD/build/selftest-store" -ApplePersistenceIgnoreState YES -NSApplicationCrashOnExceptions YES > build/selftest.log 2>&1 & pid=$!
+"$app/PianoMaster.app/Contents/MacOS/PianoMaster" -selftest "$1" -selftestOut "$out" -storeDir "$PWD/build/selftest-store" ${PM_LANG:+-AppleLanguages "($PM_LANG)"} -ApplePersistenceIgnoreState YES -NSApplicationCrashOnExceptions YES > build/selftest.log 2>&1 & pid=$!
 for _ in $(seq 60); do kill -0 $pid 2>/dev/null || break; sleep 1; done
 if kill -0 $pid 2>/dev/null; then echo "超过 60 秒，已结束"; kill $pid; fi
 grep -vE "^[0-9]{4}-|^[0-9]+ +[A-Za-z]" build/selftest.log

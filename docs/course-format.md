@@ -31,7 +31,9 @@
       ] }
     ] }
   ],
-  "scores": { "36": { "file": "scores/36.mxl", "title": "车尔尼 599 第 36 条", "composer": "车尔尼", "part": 0 } }
+  "scores": { "36": { "file": "scores/36.mxl", "title": "车尔尼 599 第 36 条", "composer": "车尔尼", "part": 0 } },
+  "language": "zh",
+  "translations": { "en": { "车尔尼 599": "Czerny Op. 599", "第 36 条": "No. 36", "右手跑动时保持均匀": "Keep the right-hand runs even" } }
 }
 ```
 
@@ -40,6 +42,19 @@
 - 课的 `id`：在课包内唯一，只含字母、数字、`.`、`_`、`-`，不超过 40 个字符。进度按它记录，也不要改。
 - `units`：章节；只有一章时标题可以为空。
 - `scores`：键的规则与课的 `id` 相同。`title`、`composer` 优先于曲谱文件里的；`part` 是曲谱里的第几个声部，从 0 起。
+
+- `language`、`translations`：见下面的“多语言”，都可以没有。
+
+## 多语言
+
+课包里的文字用一种语言写，`language` 说明是哪种（`zh`、`en`……，只写主语言）。
+`translations` 是译文：语言 → 原文 → 译文。应用显示某一句时，按当前语言拿**原文整句**去查，查不到就显示原文。
+
+- 课包、章节、课、步骤里会显示的文字都可以翻：`title`、`about`、`author`、`credits`、`goal`、`text`、`checks`、`prompts` 的 `text`、`keys` 的 `label`，还有曲谱的 `title`、`composer`。同一句只写一次。
+- 讲解的 `text` 整段作为一句，分段的空行也要一样。
+- 自动生成的步骤名和提示（听一遍、右手、双手慢合……）应用自己有译文，不用写。
+- 改了原文，那一句的译文就对不上了。应用保存课包时会去掉没用的译文。
+- 旧版应用不认识这两个字段，会忽略，照常显示原文，所以 `format` 不用加。
 
 ## 步骤
 

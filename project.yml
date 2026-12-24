@@ -4,12 +4,13 @@ options:
   deploymentTarget:
     macOS: "14.0"
   createIntermediateGroups: true
+  developmentLanguage: zh-Hans
   groupSortPosition: top
 
 settings:
   base:
-    MARKETING_VERSION: "0.1.1"
-    CURRENT_PROJECT_VERSION: "2"
+    MARKETING_VERSION: "0.2.0"
+    CURRENT_PROJECT_VERSION: "3"
     SWIFT_VERSION: "5.0"
     MACOSX_DEPLOYMENT_TARGET: "14.0"
     ENABLE_HARDENED_RUNTIME: YES
@@ -81,6 +82,10 @@ targets:
         buildPhase: resources
       # 课程、内置曲目，由安卓工程导出（见 docs/practice-content.md），不要手改
       - path: Resources/content
+        type: folder
+        buildPhase: resources
+      # 译文，见 Sources/PracticeKit/Lang.swift。content.*.json 由安卓工程导出，不要手改
+      - path: Resources/lang
         type: folder
         buildPhase: resources
     dependencies:

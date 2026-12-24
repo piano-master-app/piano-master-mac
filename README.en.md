@@ -4,7 +4,7 @@
 
 The desktop version of [Piano Master](https://github.com/piano-master-app/piano-master/blob/main/README.en.md), a piano learning app. Free and open source, with no accounts and no ads. Score recognition runs on your Mac, offline.
 
-The interface, lessons and most of the documentation are in Chinese for now.
+The app is in English and Chinese. Most of the documentation is in Chinese.
 
 ![Hand demo](docs/images/lesson.png)
 ![Course packs](docs/images/course.png)
@@ -34,7 +34,7 @@ Drop in a PDF exported from software such as MuseScore and it is read straight a
 
 **Working with a tablet**
 
-- Click 配对新平板 (Pair a new tablet) in the 平板 (Tablet) window, choose this Mac on the tablet, and compare the 6-digit code on both.
+- Click Pair a New Tablet in the Tablet window, choose this Mac on the tablet, and compare the 6-digit code on both.
 - Scores, practice history and course progress then sync automatically, and scores photographed on the tablet are recognised by this Mac.
 - You can pair several tablets; their progress and scores are merged through the Mac.
 - Devices talk directly to each other on the same local network, fully encrypted, with no server. When you close the window the app stays in the Dock so that tablets can still connect.
@@ -72,4 +72,4 @@ Copyright (C) 2026 xVanTuring. Released under [GPL-3.0](LICENSE) or later, with 
 
 Uses homr (https://github.com/liebharc/homr), licensed under AGPL-3.0. Distributing it together with the rest of this program means complying with AGPL-3.0 as well. The model weights are CC BY-SA 4.0.
 
-All third-party works are listed in [NOTICE.txt](Resources/licenses/NOTICE.txt) and in the app under 帮助 → 开源许可 (Help → Open-source licenses). Scores and course packs that you make or export with this app are yours and are not covered by this license.
+All third-party works are listed in [NOTICE.txt](Resources/licenses/NOTICE.txt) and in the app under Help → Open-Source Licenses. Scores and course packs that you make or export with this app are yours and are not covered by this license.

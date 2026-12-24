@@ -1,0 +1,5 @@
+/* 系统界面里显示的文字；程序里的不在这里，见 Resources/lang */
+"压缩的 MusicXML 曲谱" = "压缩的 MusicXML 曲谱";
+"MusicXML 曲谱" = "MusicXML 曲谱";
+"Piano Master 课包" = "Piano Master 课包";
+NSLocalNetworkUsageDescription = "让同一个网络里的平板找到这台 Mac，用来同步曲谱和练习记录、替平板识谱。";

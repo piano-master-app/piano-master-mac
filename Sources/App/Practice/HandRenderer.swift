@@ -37,7 +37,7 @@ final class HandRenderer {
     private static func resource(_ name: String) -> Data? { Bundle.main.resourceURL.flatMap { try? Data(contentsOf: $0.appendingPathComponent("hand/\(name)")) } }
 
     private init() throws {
-        guard let device = MTLCreateSystemDefaultDevice(), let queue = device.makeCommandQueue(), let source = Self.resource("hand.metal"), let mesh = Self.resource("hand.bin"), let keys = Self.resource("keys.bin") else { throw ScoreFormatError("这台 Mac 画不了手势") }
+        guard let device = MTLCreateSystemDefaultDevice(), let queue = device.makeCommandQueue(), let source = Self.resource("hand.metal"), let mesh = Self.resource("hand.bin"), let keys = Self.resource("keys.bin") else { throw ScoreFormatError(loc("这台 Mac 画不了手势")) }
         self.device = device; self.queue = queue
         // 着色器在启动时编译，构建时就不需要另装 Metal 工具链
         let lib = try device.makeLibrary(source: String(decoding: source, as: UTF8.self), options: nil)

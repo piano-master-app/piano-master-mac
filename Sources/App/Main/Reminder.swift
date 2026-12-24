@@ -24,8 +24,8 @@ enum Reminder {
             var c = Calendar.current.dateComponents([.year, .month, .day], from: d); c.hour = at / 60; c.minute = at % 60
             guard let date = Calendar.current.date(from: c), date > Date() else { continue }
             let n = UNMutableNotificationContent()
-            n.title = i == 0 && s.streak > 0 ? "已经连续练了 \(s.streak) 天，今天也弹一会儿？" : "今天弹几分钟琴？"
-            n.body = i == 0 && next != nil ? "接下来：\(next!)" : "五分钟也算数"
+            n.title = i == 0 && s.streak > 0 ? loc("已经连续练了 \(s.streak) 天，今天也弹一会儿？") : loc("今天弹几分钟琴？")
+            n.body = i == 0 && next != nil ? loc("接下来：\(next!)") : loc("五分钟也算数")
             center.add(UNNotificationRequest(identifier: prefix + Store.key(d), content: n, trigger: UNCalendarNotificationTrigger(dateMatching: c, repeats: false)))
         }
     }
@@ -43,7 +43,7 @@ enum Reminder {
 final class CalibrateWindowController: NSWindowController, NSWindowDelegate {
     static let shared = CalibrateWindowController()
     private let beats = 12, gap = 0.7
-    private let dots = NSStackView(), note = label(" ", .title3), start = ActionButton("开始") { CalibrateWindowController.shared.run() }
+    private let dots = NSStackView(), note = label(" ", .title3), start = ActionButton(loc("开始")) { CalibrateWindowController.shared.run() }
     private var input: KeyInput?, clicks: [Double] = [], presses: [Double] = [], round = 0, computer = ComputerKeys()
 
     private final class KeyWindow: NSWindow {
@@ -54,9 +54,9 @@ final class CalibrateWindowController: NSWindowController, NSWindowDelegate {
     private init() {
         let w = KeyWindow(contentRect: NSRect(x: 0, y: 0, width: 520, height: 280), styleMask: [.titled, .closable], backing: .buffered, defer: false)
         super.init(window: w)
-        w.title = "校准延迟"; w.isReleasedWhenClosed = false; w.delegate = self; w.center()
+        w.title = loc("校准延迟"); w.isReleasedWhenClosed = false; w.delegate = self; w.center()
         for _ in 0..<beats { dots.addArrangedSubview(symbol("circle.fill", 15, .tertiaryLabelColor)) }
-        let s = NSStackView(views: [label("跟着“嗒”声敲琴键", .title1, bold: true), wrapped("每听到一声就按一次键，哪个键都行，一共 \(beats) 下。会据此校正跟拍评分。请用平时练习的那台琴来测。", width: 420), dots, note, row([start, ActionButton("关闭") { [weak self] in self?.close() }])])
+        let s = NSStackView(views: [label(loc("跟着“嗒”声敲琴键"), .title1, bold: true), wrapped(loc("每听到一声就按一次键，哪个键都行，一共 \(beats) 下。会据此校正跟拍评分。请用平时练习的那台琴来测。"), width: 420), dots, note, row([start, ActionButton(loc("关闭")) { [weak self] in self?.close() }])])
         s.orientation = .vertical; s.spacing = 16
         w.contentView!.fill(s, NSEdgeInsets(top: 28, left: 40, bottom: 24, right: 40))
         w.onKey = { [weak self] in self?.computer.handle($0) ?? false }
@@ -67,7 +67,7 @@ final class CalibrateWindowController: NSWindowController, NSWindowDelegate {
         MidiHub.shared.start()
         let i = KeyInput(); input = i
         i.onKey = { [weak self] _ in self?.presses.append(ProcessInfo.processInfo.systemUptime); return nil }
-        note.stringValue = " "; start.title = "开始"; start.isEnabled = true; light(0)
+        note.stringValue = " "; start.title = loc("开始"); start.isEnabled = true; light(0)
         super.showWindow(s)
     }
     func windowWillClose(_ n: Notification) { round += 1; input?.close(); input = nil }
@@ -75,7 +75,7 @@ final class CalibrateWindowController: NSWindowController, NSWindowDelegate {
     private func light(_ n: Int) { for (i, v) in dots.arrangedSubviews.enumerated() { (v as? NSImageView)?.contentTintColor = i < n ? Palette.right : .tertiaryLabelColor } }
 
     private func run() {
-        round += 1; clicks = []; presses = []; note.stringValue = "先听几声，找到节奏再敲"; note.textColor = .secondaryLabelColor; start.isEnabled = false
+        round += 1; clicks = []; presses = []; note.stringValue = loc("先听几声，找到节奏再敲"); note.textColor = .secondaryLabelColor; start.isEnabled = false
         let mine = round, t0 = ProcessInfo.processInfo.systemUptime + 0.6
         for i in 0..<beats {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.6 + Double(i) * gap) { [weak self] in
@@ -89,7 +89,7 @@ final class CalibrateWindowController: NSWindowController, NSWindowDelegate {
     private func finish() {
         // 前三拍用来找感觉，不计入
         let heard = clicks.dropFirst(3), deltas = presses.compactMap { p in heard.min { abs($0 - p) < abs($1 - p) }.map { (p - $0) * 1000 } }.filter { abs($0) < gap * 500 }
-        if let ms = latencyFrom(deltas) { Store.shared.prefs.latencyMs = ms; note.stringValue = "校准好了：\(ms) 毫秒"; note.textColor = Palette.ok } else { note.stringValue = "这次节奏不太稳，再试一次"; note.textColor = Palette.bad }
-        start.title = "再测一次"; start.isEnabled = true; light(0)
+        if let ms = latencyFrom(deltas) { Store.shared.prefs.latencyMs = ms; note.stringValue = loc("校准好了：\(ms) 毫秒"); note.textColor = Palette.ok } else { note.stringValue = loc("这次节奏不太稳，再试一次"); note.textColor = Palette.bad }
+        start.title = loc("再测一次"); start.isEnabled = true; light(0)
     }
 }

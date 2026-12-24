@@ -1,5 +1,6 @@
 import AppKit
 import ScoreKit
+import PracticeKit
 
 /// 一份曲谱：照片、识别结果和人工修改。文件就是手机 / 平板端能直接导入的 .mxl。
 @objc(ScoreDocument)
@@ -63,7 +64,7 @@ final class ScoreDocument: NSDocument {
         get {
             guard let url = fileURL, MainActor.assumeIsolated({ Store.shared.id(of: url) }) != nil else { return super.displayName }
             let t = MainActor.assumeIsolated { score?.title ?? package.title }
-            return t.isEmpty ? "未命名曲谱" : t
+            return t.isEmpty ? loc("未命名曲谱") : t
         }
         set { super.displayName = newValue }
     }
@@ -90,7 +91,7 @@ final class ScoreDocument: NSDocument {
     /// 新文件默认用曲名命名。
     override func defaultDraftName() -> String {
         let t = MainActor.assumeIsolated { score?.title ?? "" }
-        return t.isEmpty ? "未命名曲谱" : t.replacingOccurrences(of: "/", with: "-")
+        return t.isEmpty ? loc("未命名曲谱") : t.replacingOccurrences(of: "/", with: "-")
     }
 
     // MARK: 撤销：整份状态存一次。曲谱几十 KB，照片只存引用，开销很小
@@ -187,7 +188,7 @@ final class ScoreDocument: NSDocument {
     func dismiss(_ issue: Issue) {
         let before = snapshot()
         package.doubts.removeAll { d in issue.note != nil ? d.note == issue.note : d.spot == issue.spot && d.kind == .missed }
-        register("忽略可疑处", before)
+        register(loc("忽略可疑处"), before)
         refreshIssues()
     }
 
@@ -206,7 +207,7 @@ final class ScoreDocument: NSDocument {
             if let o = p.origin { origins[file] = o; parts.append((file, p.image)) } else { findPaper(file, p.image) }
         }
         if package.sourceName.isEmpty { package.sourceName = photos[0].name; package.sourceKind = "photo" }
-        register("添加照片", before)
+        register(loc("添加照片"), before)
         page = first
         notify(.pages)
         if !parts.isEmpty { readDirectly(parts) }
@@ -248,7 +249,7 @@ final class ScoreDocument: NSDocument {
         guard package.pages.indices.contains(page) else { return }
         if dragging == nil { dragging = snapshot() }
         if quad.isUsable { package.pages[page].quad = quad }
-        if done, let b = dragging { dragging = nil; register("调整范围", b); notify(.pages) }
+        if done, let b = dragging { dragging = nil; register(loc("调整范围"), b); notify(.pages) }
     }
 
     func turnPage() {
@@ -263,7 +264,7 @@ final class ScoreDocument: NSDocument {
         let p = package.pages[page].quad.points.map { CGPoint(x: 1 - $0.y, y: $0.x) }
         package.pages[page].quad = Quad([p[3], p[0], p[1], p[2]])
         for (id, s) in package.positions where s.page == page { package.positions[id]?.point = CGPoint(x: 1 - s.point.y, y: s.point.x) }
-        register("旋转照片", before)
+        register(loc("旋转照片"), before)
         notify(.pages)
     }
 
@@ -279,14 +280,14 @@ final class ScoreDocument: NSDocument {
         for k in package.doubts.indices { if let s = package.doubts[k].spot, s.page > i { package.doubts[k].spot = .init(page: s.page - 1, point: s.point) } }
         selection = nil; measure = nil
         page = max(0, min(i, package.pages.count - 1))
-        register("移除照片", before)
+        register(loc("移除照片"), before)
         refreshIssues(); notify(.pages); notify(.score)
     }
 
     func setReviewed(_ on: Bool) {
         let before = snapshot()
         for i in package.pages.indices { package.pages[i].reviewed = on }
-        register(on ? "标为已核对" : "取消已核对", before)
+        register(on ? loc("标为已核对") : loc("取消已核对"), before)
         notify(.issues)
     }
 
@@ -371,12 +372,12 @@ final class ScoreDocument: NSDocument {
                 // 封面、说明这类没有谱的页
                 let before = snapshot()
                 package.pages[i].recognized = true; reframing.remove(info.file)
-                register("识别", before); notify(.pages)
+                register(loc("识别"), before); notify(.pages)
             }
             return
         }
         let (url, texts) = try await Task.detached(priority: .userInitiated) {
-            guard let flat = PhotoTools.flatten(image, quad) else { throw Engine.Failure.failed("框选的范围无法拉正") }
+            guard let flat = PhotoTools.flatten(image, quad) else { throw Engine.Failure.failed(loc("框选的范围无法拉正")) }
             return (try PhotoTools.writePNG(flat), PhotoTools.readText(flat))
         }.value
         defer { try? FileManager.default.removeItem(at: url) }
@@ -416,7 +417,7 @@ final class ScoreDocument: NSDocument {
         package.pages[i].recognized = true; package.pages[i].reviewed = false
         reframing.remove(package.pages[i].file)
         selection = nil; measure = nil; focused = nil
-        register("识别", before)
+        register(loc("识别"), before)
         refreshIssues(); notify(.pages); notify(.score)
     }
 

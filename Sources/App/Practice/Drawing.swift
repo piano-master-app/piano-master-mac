@@ -78,7 +78,7 @@ final class KeyboardView: NSView {
         super.init(frame: .zero)
         clipsToBounds = true
         state.onChange = { [weak self] in self?.needsDisplay = true }
-        setAccessibilityElement(true); setAccessibilityLabel("钢琴键盘")
+        setAccessibilityElement(true); setAccessibilityLabel(loc("钢琴键盘"))
         setContentHuggingPriority(.required, for: .vertical)
     }
     required init?(coder: NSCoder) { fatalError() }
@@ -114,7 +114,8 @@ final class KeyboardView: NSView {
         if !black, showsNames, w > 18 || m % 12 == 0 {
             // 八度编号对初学者没有用处，只把中央 C 单独标出来
             let size: CGFloat = w > 26 ? 12 : 9
-            write(m == 60 && naming == .letter && w > 40 ? "中央C" : naming.of(m), at: CGPoint(x: x + w / 2, y: h - 13), size, active != nil ? .white : Palette.hex(0x9A978E))
+            let full = loc("中央C"), fits = NSAttributedString(string: full, attributes: [.font: NSFont.systemFont(ofSize: size)]).size().width <= w - 2
+            write(m == 60 && naming == .letter && fits ? full : naming.of(m), at: CGPoint(x: x + w / 2, y: h - 13), size, active != nil ? .white : Palette.hex(0x9A978E))
         }
     }
 }
@@ -125,7 +126,7 @@ final class ComputerKeys {
     private(set) var base = 60
     private var held: [UInt16: Int] = [:]
     var onDown: (Int) -> Void = { _ in }, onUp: (Int) -> Void = { _ in }
-    static let help = "没有琴时可以用电脑键盘弹：A S D F G H J K L 是白键，W E T Y U O P 是黑键，Z / X 低 / 高八度"
+    static let help = loc("没有琴时可以用电脑键盘弹：A S D F G H J K L 是白键，W E T Y U O P 是黑键，Z / X 低 / 高八度")
 
     /// 处理了就返回 true。
     func handle(_ e: NSEvent) -> Bool {
@@ -154,7 +155,7 @@ final class NoteFallView: NSView {
         longest = notes.map { $0.endMs - $0.startMs }.max() ?? 0
         super.init(frame: .zero)
         clipsToBounds = true // 系统默认不裁剪，长音符会画到上面的曲谱里
-        setAccessibilityElement(true); setAccessibilityLabel("下落音符")
+        setAccessibilityElement(true); setAccessibilityLabel(loc("下落音符"))
     }
     required init?(coder: NSCoder) { fatalError() }
     override var isFlipped: Bool { true }
@@ -240,7 +241,7 @@ final class StaffView: NSView {
 /// 课程插图，全部现画，画在白底卡片上，不随深浅色变化。
 final class LessonPictureView: NSView {
     private let picture: PracticeKit.Picture
-    init(_ p: PracticeKit.Picture) { picture = p; super.init(frame: .zero); wantsLayer = true; clipsToBounds = true; layer?.cornerRadius = 12; layer?.backgroundColor = Palette.paper.cgColor; setAccessibilityElement(true); setAccessibilityLabel("插图") }
+    init(_ p: PracticeKit.Picture) { picture = p; super.init(frame: .zero); wantsLayer = true; clipsToBounds = true; layer?.cornerRadius = 12; layer?.backgroundColor = Palette.paper.cgColor; setAccessibilityElement(true); setAccessibilityLabel(loc("插图")) }
     required init?(coder: NSCoder) { fatalError() }
     override var isFlipped: Bool { true }
     private let skin = Palette.hex(0xF4E2CE), ink = Palette.ink
@@ -261,9 +262,9 @@ final class LessonPictureView: NSView {
             case .posture: posture(center(1.25))
             case .grandStaff:
                 let h = b.height / 2
-                write("右手", at: CGPoint(x: b.minX, y: b.minY + 10), 14, Palette.right, weight: .bold, centered: false)
+                write(loc("右手"), at: CGPoint(x: b.minX, y: b.minY + 10), 14, Palette.right, weight: .bold, centered: false)
                 StaffView.draw(in: NSRect(x: b.minX, y: b.minY + 14, width: b.width, height: h - 18), [60, 64, 67], treble: true, chord: false, names: false)
-                write("左手", at: CGPoint(x: b.minX, y: b.midY + 10), 14, Palette.left, weight: .bold, centered: false)
+                write(loc("左手"), at: CGPoint(x: b.minX, y: b.midY + 10), 14, Palette.left, weight: .bold, centered: false)
                 StaffView.draw(in: NSRect(x: b.minX, y: b.midY + 14, width: b.width, height: h - 18), [48, 52, 55], treble: false, chord: false, names: false)
             case .noteValues, .eighths, .dotted: values(b)
             }
@@ -289,7 +290,7 @@ final class LessonPictureView: NSView {
         for f in fingers { stroke(path([f.0, f.1]), skin, u * f.2) }
         skin.setFill(); palm.fill()
         for (i, f) in fingers.enumerated() { dot(f.1, u * 0.058, left ? Palette.left : Palette.right); write("\(i + 1)", at: f.1, 18, .white, weight: .bold) }
-        write(left ? "左手" : "右手", at: at(0.545, 0.74), 18, ink, weight: .bold)
+        write(left ? loc("左手") : loc("右手"), at: at(0.545, 0.74), 18, ink, weight: .bold)
     }
 
     /// 侧面看手型：手指弯曲，手心像握着球，手腕放平。
@@ -305,9 +306,9 @@ final class LessonPictureView: NSView {
         for (p, t) in parts { stroke(p, skin, u * t) }
         let dash = [u * 0.025, u * 0.02], c = at(0.435, 0.575), k = u * 0.115
         stroke(NSBezierPath(ovalIn: NSRect(x: c.x - k, y: c.y - k, width: k * 2, height: k * 2)), Palette.amber, u * 0.012, dash: dash)
-        write("球", at: c, 15, Palette.hex(0x8A5A12), weight: .bold)
+        write(loc("球"), at: c, 15, Palette.hex(0x8A5A12), weight: .bold)
         stroke(path([at(0.62, 0.345), at(0.97, 0.345)]), Palette.ok, u * 0.012, dash: dash)
-        write("手腕放平", at: at(0.80, 0.27), 15, Palette.ok, weight: .bold); write("指尖触键", at: at(0.14, 0.68), 15, Palette.right, weight: .bold)
+        write(loc("手腕放平"), at: at(0.80, 0.27), 15, Palette.ok, weight: .bold); write(loc("指尖触键"), at: at(0.14, 0.68), 15, Palette.right, weight: .bold)
     }
 
     /// 侧面看坐姿。
@@ -324,21 +325,21 @@ final class LessonPictureView: NSView {
         dot(at(0.62, 0.165), u * 0.080, ink); dot(at(0.62, 0.165), u * 0.070, skin)
         limb(Palette.hex(0x425E9E), 0.058, at(0.63, 0.33), at(0.585, 0.515)); limb(skin, 0.042, at(0.585, 0.515), at(0.33, 0.505))
         stroke(path([at(0.20, 0.515), at(0.93, 0.515)]), Palette.ok, u * 0.008, dash: [u * 0.022, u * 0.018])
-        write("手肘和琴键同高", at: at(0.86, 0.465), 15, Palette.ok, weight: .bold); write("背挺直", at: at(0.79, 0.33), 15, Palette.right, weight: .bold)
-        write("只坐前半部分", at: at(0.91, 0.69), 15, Palette.right, weight: .bold); write("双脚平放", at: at(0.30, 0.87), 15, Palette.right, weight: .bold)
+        write(loc("手肘和琴键同高"), at: at(0.86, 0.465), 15, Palette.ok, weight: .bold); write(loc("背挺直"), at: at(0.79, 0.33), 15, Palette.right, weight: .bold)
+        write(loc("只坐前半部分"), at: at(0.91, 0.69), 15, Palette.right, weight: .bold); write(loc("双脚平放"), at: at(0.30, 0.87), 15, Palette.right, weight: .bold)
     }
 
     /// 时值：左边音符，右边用色块表示占几拍。
     private func values(_ r: NSRect) {
         let rows: [(String, String, CGFloat)] = switch picture {
-        case .eighths: [("\u{E1D5}", "四分音符", 1), ("\u{E1D7}", "八分音符", 0.5), ("\u{E1D7}", "", 0.5)]
-        case .dotted: [("\u{E1D5}\u{2009}\u{E1E7}", "附点四分音符", 1.5), ("\u{E1D7}", "八分音符", 0.5)]
-        default: [("\u{E1D5}", "四分音符", 1), ("\u{E1D3}", "二分音符", 2), ("\u{E1D2}", "全音符", 4)]
+        case .eighths: [("\u{E1D5}", loc("四分音符"), 1), ("\u{E1D7}", loc("八分音符"), 0.5), ("\u{E1D7}", "", 0.5)]
+        case .dotted: [("\u{E1D5}\u{2009}\u{E1E7}", loc("附点四分音符"), 1.5), ("\u{E1D7}", loc("八分音符"), 0.5)]
+        default: [("\u{E1D5}", loc("四分音符"), 1), ("\u{E1D3}", loc("二分音符"), 2), ("\u{E1D2}", loc("全音符"), 4)]
         }
         let beats = picture == .noteValues ? 4 : 2, h = min(r.height / CGFloat(rows.count + 1), r.width * 0.2), top = r.midY - h * CGFloat(rows.count + 1) / 2, x0 = r.minX + r.width * 0.42, unit = r.width * 0.55 / CGFloat(beats)
         for b in 0...beats { Palette.line.setFill(); NSRect(x: x0 + unit * CGFloat(b), y: top + h * 0.7, width: 1, height: h * (CGFloat(rows.count) + 0.15)).fill() }
-        for b in 0..<beats { write(["一", "二", "三", "四"][b], at: CGPoint(x: x0 + unit * (CGFloat(b) + (beats == 2 ? 0.25 : 0.5)), y: top + h * 0.35), 15, ink, weight: .bold) }
-        if beats == 2 { for b in 0..<2 { write("和", at: CGPoint(x: x0 + unit * (CGFloat(b) + 0.75), y: top + h * 0.35), 15, Palette.muted, weight: .bold) } }
+        for b in 0..<beats { write([loc("一‖数拍子"), loc("二‖数拍子"), loc("三‖数拍子"), loc("四‖数拍子")][b], at: CGPoint(x: x0 + unit * (CGFloat(b) + (beats == 2 ? 0.25 : 0.5)), y: top + h * 0.35), 15, ink, weight: .bold) }
+        if beats == 2 { for b in 0..<2 { write(loc("和‖数拍子"), at: CGPoint(x: x0 + unit * (CGFloat(b) + 0.75), y: top + h * 0.35), 15, Palette.muted, weight: .bold) } }
         var start: CGFloat = 0
         for (i, row) in rows.enumerated() {
             let y = top + h * (CGFloat(i) + 1.25)

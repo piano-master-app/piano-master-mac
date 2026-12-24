@@ -1,5 +1,6 @@
 import Foundation
 import ScoreKit
+import PracticeKit
 
 /// 识谱引擎进程。第一次用时启动，之后一直留着，省去反复载入模型；本程序退出时它随之退出。
 @MainActor
@@ -8,6 +9,7 @@ final class Engine {
 
     enum Failure: LocalizedError {
         case missing, stopped, notAScore, notExact, failed(String)
+        /// 原文，显示时再翻译：替平板识谱失败时，这句话要发给平板。
         var errorDescription: String? {
             switch self {
             case .missing: "找不到识谱引擎，请重新安装 Piano Master"

@@ -21,7 +21,7 @@ final class Store {
             have = try c.decodeIfPresent([String: String].self, forKey: .have) ?? [:]; prefs = try c.decodeIfPresent(Prefs.self, forKey: .prefs) ?? Prefs()
         }
         var id = UUID().uuidString
-        var name = "我的 Mac"
+        var name = loc("我的 Mac")
         var enabled = false
         var paired: [PairedDevice] = []
         var prefs = Prefs()
@@ -175,7 +175,7 @@ final class Store {
         let data = try Data(contentsOf: from)
         if CoursePack.matches(data) { return try putCourse(data) }
         let sheet = try ScoreImporter.load(data, fileName: from.lastPathComponent)
-        guard !Timeline.of(sheet).steps.isEmpty else { throw ScoreFormatError("这份曲谱里没有可以弹奏的音符") }
+        guard !Timeline.of(sheet).steps.isEmpty else { throw ScoreFormatError(loc("这份曲谱里没有可以弹奏的音符")) }
         let id = UUID().uuidString.lowercased(), p = try? ScorePackage(data)
         add(id, data: data, ext: from.pathExtension.lowercased(), title: [p?.title ?? "", sheet.title, from.deletingPathExtension().lastPathComponent].first { !$0.isEmpty }!, composer: [p?.composer ?? "", sheet.composer].first { !$0.isEmpty } ?? "")
         return id
@@ -185,9 +185,9 @@ final class Store {
     @discardableResult
     func putCourse(_ data: Data) throws -> String {
         let p = try CoursePack.read(data); try p.verify()
-        if p.id == Content.builtinCourse { throw ScoreFormatError("这就是应用自带的入门课程，不用再导入") }
+        if p.id == Content.builtinCourse { throw ScoreFormatError(loc("这就是应用自带的入门课程，不用再导入")) }
         let old = state.items[p.id]
-        if let old, !old.deleted, old.ext != CoursePack.fileExtension { throw ScoreFormatError("课包的编号和一份曲谱重复了") }
+        if let old, !old.deleted, old.ext != CoursePack.fileExtension { throw ScoreFormatError(loc("课包的编号和一份曲谱重复了")) }
         var r = ItemRecord()
         r.title = p.title; r.composer = p.info.author; r.ext = CoursePack.fileExtension; r.difficulty = 1; r.measures = p.lessons.count; r.sha = sha256Hex(data)
         r.updatedAt = stamp(old?.updatedAt ?? 0); r.addedAt = old.flatMap { $0.deleted ? nil : $0.addedAt } ?? r.updatedAt
@@ -199,7 +199,7 @@ final class Store {
 
     private func add(_ id: String, data: Data, ext: String, title: String, composer: String, score: Score? = nil) {
         var r = ItemRecord()
-        r.title = title.isEmpty ? "未命名曲谱" : title; r.composer = composer.components(separatedBy: "\n")[0]; r.ext = ext; r.addedAt = stamp(0); r.updatedAt = r.addedAt
+        r.title = title.isEmpty ? loc("未命名曲谱") : title; r.composer = composer.components(separatedBy: "\n")[0]; r.ext = ext; r.addedAt = stamp(0); r.updatedAt = r.addedAt
         describe(&r, data)
         r.sha = sha256Hex(data)
         do { try data.write(to: library.appendingPathComponent("\(id).\(ext)"), options: .atomic) } catch { NSApp.presentError(error); return }
@@ -363,7 +363,7 @@ final class Store {
             let q = p["quad"]?.array?.compactMap { c -> CGPoint? in guard let a = c.array, a.count == 2, let x = a[0].double, let y = a[1].double else { return nil }; return CGPoint(x: min(max(x, 0), 1), y: min(max(y, 0), 1)) }
             quads.append(q.flatMap { $0.count == 4 && Quad($0).isUsable ? Quad($0) : nil })
         }
-        let job = Job(id: id, device: device.id, name: String((body["name"]?.string ?? "平板拍的曲谱").prefix(80)), state: "working", pages: pages.count, stage: "queued")
+        let job = Job(id: id, device: device.id, name: String((body["name"]?.string ?? loc("平板拍的曲谱")).prefix(80)), state: "working", pages: pages.count, stage: "queued")
         jobs[id] = job; queue.append((job, photos, quads))
         report(job); notify()
         runNext()
@@ -394,7 +394,7 @@ final class Store {
                     add(job.id, data: data, ext: "mxl", title: doc.score?.title ?? job.name, composer: doc.score?.composer ?? "", score: doc.score)
                     var j = jobs[job.id]!; j.state = "done"; j.value = 1; jobs[job.id] = j
                     report(j)
-                    tell(job.id, "识别好了：\(doc.score?.title ?? job.name)", doc.issues.isEmpty ? "没有发现可疑的地方。" : "有 \(doc.issues.count) 处建议核对，点这里打开。")
+                    tell(job.id, loc("识别好了：\(doc.score?.title ?? job.name)"), doc.issues.isEmpty ? loc("没有发现可疑的地方。") : loc("有 \(doc.issues.count) 处建议核对，点这里打开。"))
                 }
             } catch {
                 if var j = jobs[job.id] { j.state = "failed"; j.error = error.localizedDescription; jobs[job.id] = j; report(j) }

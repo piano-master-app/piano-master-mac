@@ -1,5 +1,6 @@
 import CoreMIDI
 import Foundation
+import PracticeKit
 
 protocol KeyListener: AnyObject {
     /// 在 MIDI 线程上调用。
@@ -29,8 +30,8 @@ final class MidiHub {
         MIDIClientCreateWithBlock("Piano Master" as CFString, &client) { [weak self] n in
             if n.pointee.messageID == .msgSetupChanged { DispatchQueue.main.async { self?.refresh() } }
         }
-        MIDIInputPortCreateWithProtocol(client, "输入" as CFString, ._1_0, &input) { [weak self] list, _ in self?.receive(list) }
-        MIDIOutputPortCreate(client, "输出" as CFString, &output)
+        MIDIInputPortCreateWithProtocol(client, loc("输入") as CFString, ._1_0, &input) { [weak self] list, _ in self?.receive(list) }
+        MIDIOutputPortCreate(client, loc("输出") as CFString, &output)
         refresh()
     }
 
@@ -60,7 +61,7 @@ final class MidiHub {
             let mine = players.filter { p in var e = MIDIEntityRef(), d = MIDIDeviceRef(); MIDIEndpointGetEntity(p, &e); MIDIEntityGetDevice(e, &d); return device != 0 && d == device }
             targets += mine
             let name = text(s, kMIDIPropertyDisplayName)
-            found.append(Device(id: id, name: name.isEmpty ? "MIDI 键盘" : name, canPlay: !mine.isEmpty))
+            found.append(Device(id: id, name: name.isEmpty ? loc("MIDI 键盘") : name, canPlay: !mine.isEmpty))
         }
         guard found != devices else { return }
         devices = found
@@ -103,7 +104,7 @@ final class MidiHub {
     #if DEBUG || SELFTEST
     /// 自检用：建一台虚拟琴，从系统的 MIDI 通道走一圈回来。
     private var virtual = MIDIEndpointRef()
-    func makeVirtualPiano() { MIDISourceCreateWithProtocol(client, "虚拟琴" as CFString, ._1_0, &virtual); refresh() }
+    func makeVirtualPiano() { MIDISourceCreateWithProtocol(client, loc("虚拟琴") as CFString, ._1_0, &virtual); refresh() }
     func pressVirtual(_ midi: Int, _ velocity: Int) {
         var list = MIDIEventList(), word = UInt32(0x2) << 28 | UInt32(velocity > 0 ? 0x90 : 0x80) << 16 | UInt32(midi) << 8 | UInt32(velocity)
         _ = MIDIEventListAdd(&list, MemoryLayout<MIDIEventList>.size, MIDIEventListInit(&list, ._1_0), 0, 1, &word)

@@ -245,7 +245,33 @@ enum SelfTest {
     static func say(_ s: String) { print(s); fflush(stdout) }
     static func wait(_ s: Double) async { try? await Task.sleep(nanoseconds: UInt64(s * 1e9)) }
 
+    /// 用别的语言自检时，报出窗口里没翻译的中文（曲名、设备名等用户自己的内容也会报，看一眼就行）。
+    static func reportUntranslated(_ w: NSWindow, _ name: String) {
+        guard Lang.code != Lang.source else { return }
+        var found: [String] = [w.title]
+        func walk(_ v: NSView) {
+            if v.isHidden { return }
+            switch v {
+            case let s as NSSegmentedControl: found += (0..<s.segmentCount).compactMap(s.label(forSegment:))
+            case let p as NSPopUpButton: found += p.itemTitles
+            case let b as NSButton: found.append(b.title)
+            case let f as NSTextField: found += [f.stringValue, f.placeholderString ?? ""]
+            case let t as NSTextView: found.append(t.string)
+            default: break
+            }
+            if let t = v.toolTip { found.append(t) }
+            if let t = (v as? NSTableView)?.tableColumns.map(\.title) { found += t }
+            v.subviews.forEach(walk)
+        }
+        w.contentView.map(walk)
+        w.toolbar?.items.forEach { found += [$0.label, $0.toolTip ?? ""] }
+        func items(_ m: NSMenu) { for i in m.items { found.append(i.title); i.submenu.map(items) } }
+        NSApp.mainMenu.map(items)
+        for t in Set(found) where t.unicodeScalars.contains(where: { ("\u{4e00}"..."\u{9fff}").contains($0) }) && t != "中文" { say("没翻译（\(name)）：\(t.prefix(80))") }
+    }
+
     static func capture(_ w: NSWindow, _ url: URL) {
+        MainActor.assumeIsolated { reportUntranslated(w, url.lastPathComponent) }
         typealias F = @convention(c) (CGRect, UInt32, UInt32, UInt32) -> Unmanaged<CGImage>?
         guard let p = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "CGWindowListCreateImage") else { say("拍不了窗口"); return }
         let f = unsafeBitCast(p, to: F.self)

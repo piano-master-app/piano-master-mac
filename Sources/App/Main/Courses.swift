@@ -20,7 +20,12 @@ extension Library {
             guard let url = Store.shared.url(e.id), let d = try? Data(contentsOf: url), let p = try? CoursePack.read(d) else { return nil }
             return (e.record.sha, p)
         }
-        cache = Dictionary(fresh, uniquingKeysWith: { a, _ in a })
+        let now = Dictionary(fresh, uniquingKeysWith: { a, _ in a })
+        if Set(now.keys) != Set(cache.keys) {
+            for p in cache.values { Lang.learn(pack: p.id, [:]) }
+            for p in now.values { Lang.learn(pack: p.id, p.info.translations) }
+        }
+        cache = now
         return fresh.map(\.1)
     }
     static func pack(_ id: String) -> CoursePack? { packs.first { $0.id == id } }
@@ -53,7 +58,7 @@ extension Library {
 
     /// 导出课包，内置的入门课程也可以。
     static func export(_ id: String, from window: NSWindow) {
-        let title = pack(id)?.title ?? Content.builtinTitle, p = NSSavePanel()
+        let title = tr(pack(id)?.title ?? Content.builtinTitle), p = NSSavePanel()
         p.allowedContentTypes = [.course]; p.nameFieldStringValue = title.replacingOccurrences(of: "/", with: "-") + "." + CoursePack.fileExtension
         p.beginSheetModal(for: window) { b in
             guard b == .OK, let to = p.url else { return }
@@ -62,7 +67,7 @@ extension Library {
     }
     static func courseData(_ id: String) throws -> Data {
         if id == Content.builtinCourse { return try write(content.pack(generator: ScorePackage.generator)) }
-        guard let url = Store.shared.url(id) else { throw ScoreFormatError("找不到这个课包") }
+        guard let url = Store.shared.url(id) else { throw ScoreFormatError(loc("找不到这个课包")) }
         return try Data(contentsOf: url)
     }
 
@@ -74,8 +79,8 @@ extension Library {
             if r.ext == "mxl", var p = try? ScorePackage(data), !p.pages.isEmpty || !p.positions.isEmpty { p.pages = []; p.positions = [:]; p.doubts = []; p.files = [:]; p.sourceName = ""; data = try p.data() }
             return (r.title, r.composer, r.ext, r.partIndex, data, sheet)
         }
-        guard let s = content.song(id) else { throw ScoreFormatError("找不到这首曲子") }
-        return (s.title, s.composer, "musicxml", 0, try content.data(s.score), try content.sheet(s.score))
+        guard let s = content.song(id) else { throw ScoreFormatError(loc("找不到这首曲子")) }
+        return (tr(s.title), tr(s.composer), "musicxml", 0, try content.data(s.score), try content.sheet(s.score))
     }
 }
 
@@ -92,54 +97,54 @@ final class LessonsPage: ScrollPage, MainPage {
         clear()
         let pack = packs.first { $0.id == Library.selectedCourse }, id = pack?.id ?? Content.builtinCourse
         func open(_ id: String?) { CourseEditor.open(id) }
-        add(row([label("课程", .largeTitle, bold: true), spacer(), ActionButton("导入课包…", symbol: "square.and.arrow.down") { [weak self] in self?.importPack() }, ActionButton("做课包…", symbol: "plus") { open(nil) }]))
+        add(row([label(loc("课程"), .largeTitle, bold: true), spacer(), ActionButton(loc("导入课包…"), symbol: "square.and.arrow.down") { [weak self] in self?.importPack() }, ActionButton(loc("做课包…"), symbol: "plus") { open(nil) }]))
 
         if !packs.isEmpty {
             func card(_ cid: String, _ title: String, _ ids: [String]) -> NSView {
                 let n = ids.filter(done.contains).count, on = cid == id
                 let bar = BarView(Double(n) / Double(max(ids.count, 1)))
-                let v = CardView(wide(stack([oneLine(label(title, .body, bold: true)), label("\(n) / \(ids.count) 课", .callout, .secondaryLabelColor), bar], spacing: 6)), inset: 12, border: on ? .controlAccentColor : nil, name: title) { [weak self] in Library.selectedCourse = cid; self?.reload() }
-                if on { v.setAccessibilityValue("已选中") }
+                let v = CardView(wide(stack([oneLine(label(title, .body, bold: true)), label(loc("\(n) / \(ids.count) 课"), .callout, .secondaryLabelColor), bar], spacing: 6)), inset: 12, border: on ? .controlAccentColor : nil, name: title) { [weak self] in Library.selectedCourse = cid; self?.reload() }
+                if on { v.setAccessibilityValue(loc("已选中")) }
                 return v
             }
-            add(FlowView([card(Content.builtinCourse, Content.builtinTitle, all.map(\.id))] + packs.map { card($0.id, $0.title, $0.lessons.map(\.id)) }, gap: 12, minItemWidth: 200))
+            add(FlowView([card(Content.builtinCourse, tr(Content.builtinTitle), all.map(\.id))] + packs.map { card($0.id, tr($0.title), $0.lessons.map(\.id)) }, gap: 12, minItemWidth: 200))
         }
 
         // 有基础的人从自己的起点往后学，前面的课随时可以回来看
         let from = all.firstIndex { $0.id == s.level.firstLesson } ?? 0
         let next = pack.map { Library.upNext($0)?.id } ?? (all[from...].first { !done.contains($0.id) } ?? all.first { !done.contains($0.id) })?.id
         let lessons = pack?.lessons ?? all, units = pack?.units ?? content.units, n = lessons.filter { done.contains($0.id) }.count
-        var words: [NSView] = [label(pack?.title ?? Content.builtinTitle, .title1, bold: true), label("学会 \(n) / \(lessons.count) 课。已经会的可以点右边的圆圈跳过。", .body, .secondaryLabelColor)]
-        if let i = pack?.info { for t in [i.about, i.author.isEmpty ? "" : "作者：\(i.author)", i.credits] where !t.isEmpty { words.append(label(t, .body, .secondaryLabelColor)) } }
-        else if packs.isEmpty { words.append(label("还可以导入别人做好的课包，或者从曲库挑几首曲子、写上讲解，自己做一个。", .body, .secondaryLabelColor)) }
-        var tools: [NSView] = [ActionButton("导出…", symbol: "square.and.arrow.up") { [weak self] in if let w = self?.window { Library.export(id, from: w) } }]
-        if let pack { tools += [ActionButton("编辑…", symbol: "pencil") { open(pack.id) }, ActionButton("删除", symbol: "trash") { [weak self] in self?.remove(pack) }] }
+        var words: [NSView] = [label(tr(pack?.title ?? Content.builtinTitle), .title1, bold: true), label(loc("学会 \(n) / \(lessons.count) 课。已经会的可以点右边的圆圈跳过。"), .body, .secondaryLabelColor)]
+        if let i = pack?.info { for t in [tr(i.about), i.author.isEmpty ? "" : loc("作者：\(tr(i.author))"), tr(i.credits)] where !t.isEmpty { words.append(label(t, .body, .secondaryLabelColor)) } }
+        else if packs.isEmpty { words.append(label(loc("还可以导入别人做好的课包，或者从曲库挑几首曲子、写上讲解，自己做一个。"), .body, .secondaryLabelColor)) }
+        var tools: [NSView] = [ActionButton(loc("导出…"), symbol: "square.and.arrow.up") { [weak self] in if let w = self?.window { Library.export(id, from: w) } }]
+        if let pack { tools += [ActionButton(loc("编辑…"), symbol: "pencil") { open(pack.id) }, ActionButton(loc("删除"), symbol: "trash") { [weak self] in self?.remove(pack) }] }
         let head = row([wide(stack(words, spacing: 4))] + tools); head.alignment = .top
         add(head)
 
         for (i, u) in units.enumerated() {
-            if !u.title.trimmingCharacters(in: .whitespaces).isEmpty { add(label("\(i + 1). \(u.title)", .title2, bold: true)) }
+            if !u.title.trimmingCharacters(in: .whitespaces).isEmpty { add(label("\(i + 1). \(tr(u.title))", .title2, bold: true)) }
             add(FlowView(u.lessons.map { l in
                 let ok = done.contains(l.id), now = l.id == next
-                let mark = ActionButton("", symbol: ok ? "checkmark.circle.fill" : "circle", tip: ok ? "取消已会" : "标为已会") { s.skipLesson(l.id, !ok) }
+                let mark = ActionButton("", symbol: ok ? "checkmark.circle.fill" : "circle", tip: ok ? loc("取消已会") : loc("标为已会")) { s.skipLesson(l.id, !ok) }
                 mark.isBordered = false; mark.contentTintColor = ok ? Palette.ok : .tertiaryLabelColor
-                let text = column([oneLine(label(l.title, .body, bold: true))] + (l.goal.isEmpty ? [] : [oneLine(label(l.goal, .callout, .secondaryLabelColor))]), spacing: 2)
-                return CardView(row([symbol(now ? "play.circle.fill" : "graduationcap", 20, now ? Palette.amber : ok ? Palette.ok : .tertiaryLabelColor), text, spacer(), mark], spacing: 12), border: now ? Palette.amber : nil, name: l.title) { Practice.lesson(l.id) }
+                let text = column([oneLine(label(tr(l.title), .body, bold: true))] + (l.goal.isEmpty ? [] : [oneLine(label(tr(l.goal), .callout, .secondaryLabelColor))]), spacing: 2)
+                return CardView(row([symbol(now ? "play.circle.fill" : "graduationcap", 20, now ? Palette.amber : ok ? Palette.ok : .tertiaryLabelColor), text, spacer(), mark], spacing: 12), border: now ? Palette.amber : nil, name: tr(l.title)) { Practice.lesson(l.id) }
             }, gap: 12, minItemWidth: 290))
         }
     }
 
     private func importPack() {
         guard let window else { return }
-        let p = NSOpenPanel(); p.prompt = "导入"; p.allowedContentTypes = [.course]; p.allowsMultipleSelection = true
+        let p = NSOpenPanel(); p.prompt = loc("导入"); p.allowedContentTypes = [.course]; p.allowsMultipleSelection = true
         p.beginSheetModal(for: window) { if $0 == .OK { MainWindowController.shared.importFiles(p.urls) } }
     }
 
     private func remove(_ p: CoursePack) {
         guard let window else { return }
-        let a = NSAlert(); a.messageText = "删除课包“\(p.title)”？"
-        a.informativeText = (Store.shared.pads.isEmpty ? "" : "平板上的也会一起删除。") + "课包文件会移到废纸篓。学习进度保留，以后重新导入同一个课包，可以接着学。"
-        a.addButton(withTitle: "删除").hasDestructiveAction = true; a.addButton(withTitle: "取消")
+        let a = NSAlert(); a.messageText = loc("删除课包“\(tr(p.title))”？")
+        a.informativeText = (Store.shared.pads.isEmpty ? "" : loc("平板上的也会一起删除。")) + loc("课包文件会移到废纸篓。学习进度保留，以后重新导入同一个课包，可以接着学。")
+        a.addButton(withTitle: loc("删除")).hasDestructiveAction = true; a.addButton(withTitle: loc("取消"))
         a.beginSheetModal(for: window) { if $0 == .alertFirstButtonReturn { Library.selectedCourse = Content.builtinCourse; Store.shared.remove(p.id) } }
     }
 }
@@ -173,24 +178,24 @@ final class CourseEditor: NSWindowController, NSWindowDelegate, NSTableViewDataS
         if info.units.isEmpty { info.units = [CourseUnit()] }
         let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 900, height: 640), styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
         super.init(window: w)
-        w.title = p == nil ? "做课包" : "编辑课包"; w.minSize = NSSize(width: 720, height: 460); w.isReleasedWhenClosed = false; w.delegate = self; w.tabbingMode = .disallowed; w.center()
-        for (f, v, hint) in [(name, info.title, "课包名称"), (author, info.author, "作者"), (about, info.about, "简介：适合谁、学完能做到什么"), (title, "", "标题"), (goal, "", "一句话目标，显示在课程列表里")] {
+        w.title = p == nil ? loc("做课包") : loc("编辑课包"); w.minSize = NSSize(width: 720, height: 460); w.isReleasedWhenClosed = false; w.delegate = self; w.tabbingMode = .disallowed; w.center()
+        for (f, v, hint) in [(name, info.title, loc("课包名称")), (author, info.author, loc("作者")), (about, info.about, loc("简介：适合谁、学完能做到什么")), (title, "", loc("标题")), (goal, "", loc("一句话目标，显示在课程列表里"))] {
             f.stringValue = v; f.placeholderString = hint; f.delegate = self; f.setAccessibilityLabel(hint)
         }
         table.addTableColumn(NSTableColumn(identifier: .init("name"))); table.headerView = nil; table.rowHeight = 40; table.dataSource = self; table.delegate = self; table.style = .inset
         table.registerForDraggedTypes([Self.drag])
         let list = NSScrollView(); list.documentView = table; list.hasVerticalScroller = true; list.borderType = .bezelBorder
         text.isRichText = false; text.font = .systemFont(ofSize: 14); text.delegate = self; text.allowsUndo = true; text.isAutomaticQuoteSubstitutionEnabled = false; text.textContainerInset = NSSize(width: 6, height: 8)
-        text.isVerticallyResizable = true; text.autoresizingMask = [.width]; text.setAccessibilityLabel("讲解")
-        saveButton = primary("保存") { [weak self] in self?.save() }; saveButton.keyEquivalent = "s"; saveButton.keyEquivalentModifierMask = .command
-        removeButton = ActionButton("去掉", symbol: "minus") { [weak self] in self?.removeSelected() }
-        let tools = row([ActionButton("从曲库添加…", symbol: "plus") { [weak self] in self?.pick() }, ActionButton("添加章节") { [weak self] in self?.addUnit() }, removeButton])
+        text.isVerticallyResizable = true; text.autoresizingMask = [.width]; text.setAccessibilityLabel(loc("讲解"))
+        saveButton = primary(loc("保存")) { [weak self] in self?.save() }; saveButton.keyEquivalent = "s"; saveButton.keyEquivalentModifierMask = .command
+        removeButton = ActionButton(loc("去掉"), symbol: "minus") { [weak self] in self?.removeSelected() }
+        let tools = row([ActionButton(loc("从曲库添加…"), symbol: "plus") { [weak self] in self?.pick() }, ActionButton(loc("添加章节")) { [weak self] in self?.addUnit() }, removeButton])
         let left = stack([list, tools], spacing: 10); list.setContentHuggingPriority(.init(1), for: .vertical); left.widthAnchor.constraint(equalToConstant: 340).isActive = true
         _ = wide(detail)
         let middle = row([left, detail], spacing: 18); middle.alignment = .top; middle.distribution = .fill; middle.setContentHuggingPriority(.init(1), for: .vertical)
         for v in [left, detail] { v.heightAnchor.constraint(equalTo: middle.heightAnchor).isActive = true }
         author.widthAnchor.constraint(equalToConstant: 200).isActive = true
-        let hint = label("每首曲子是一课，自动安排好：先看讲解、听一遍，再分手弹、双手慢合、跟拍。拖动可以调整先后。", .callout, .secondaryLabelColor)
+        let hint = label(info.translations.isEmpty ? loc("每首曲子是一课，自动安排好：先看讲解、听一遍，再分手弹、双手慢合、跟拍。拖动可以调整先后。") : loc("这个课包带有译文。这里改的是原文，改过的句子会去掉译文。"), .callout, .secondaryLabelColor)
         w.contentView!.fill(stack([row([wide(name), author]), about, middle, row([wide(hint), saveButton])], spacing: 12), NSEdgeInsets(top: 18, left: 20, bottom: 16, right: 20))
         rebuild(select: nil); refresh()
     }
@@ -213,10 +218,10 @@ final class CourseEditor: NSWindowController, NSWindowDelegate, NSTableViewDataS
     func tableView(_ t: NSTableView, viewFor c: NSTableColumn?, row r: Int) -> NSView? {
         let cell = NSTableCellView()
         switch lines[r] {
-        case .unit(let u): cell.fill(oneLine(label("\(u + 1). \(info.units[u].title.isEmpty ? "未命名的章节" : info.units[u].title)", .body, bold: true)), NSEdgeInsets(top: 11, left: 2, bottom: 0, right: 4))
+        case .unit(let u): cell.fill(oneLine(label("\(u + 1). \(info.units[u].title.isEmpty ? loc("未命名的章节") : info.units[u].title)", .body, bold: true)), NSEdgeInsets(top: 11, left: 2, bottom: 0, right: 4))
         case .lesson(let u, let i):
             let l = info.units[u].lessons[i], note = l.explanation.replacingOccurrences(of: "\n", with: " ")
-            cell.fill(column([oneLine(label(l.title.isEmpty ? "未命名" : l.title)), oneLine(label(note.isEmpty ? "还没写讲解" : note, .callout, .secondaryLabelColor))], spacing: 1), NSEdgeInsets(top: 3, left: 14, bottom: 3, right: 4))
+            cell.fill(column([oneLine(label(l.title.isEmpty ? loc("未命名") : l.title)), oneLine(label(note.isEmpty ? loc("还没写讲解") : note, .callout, .secondaryLabelColor))], spacing: 1), NSEdgeInsets(top: 3, left: 14, bottom: 3, right: 4))
         }
         return cell
     }
@@ -256,14 +261,14 @@ final class CourseEditor: NSWindowController, NSWindowDelegate, NSTableViewDataS
         switch selected {
         case .lesson(let u, let i):
             let l = info.units[u].lessons[i]
-            title.placeholderString = "标题"; title.stringValue = l.title; goal.stringValue = l.goal; text.string = l.explanation; text.undoManager?.removeAllActions(withTarget: text)
+            title.placeholderString = loc("标题"); title.stringValue = l.title; goal.stringValue = l.goal; text.string = l.explanation; text.undoManager?.removeAllActions(withTarget: text)
             let s = NSScrollView(); s.documentView = text; s.hasVerticalScroller = true; s.borderType = .bezelBorder; s.setContentHuggingPriority(.init(1), for: .vertical)
-            detail.fill(stack([title, goal, label("讲解（空一行分段）", .callout, .secondaryLabelColor), s], spacing: 8))
+            detail.fill(stack([title, goal, label(loc("讲解（空一行分段）"), .callout, .secondaryLabelColor), s], spacing: 8))
         case .unit(let u):
-            title.placeholderString = "章节名称"; title.stringValue = info.units[u].title
+            title.placeholderString = loc("章节名称"); title.stringValue = info.units[u].title
             detail.fill(stack([title, spacer()], spacing: 8))
         case nil:
-            let l = label(info.lessons.isEmpty ? "先从曲库添加几首曲子。" : "在左边选一课，写讲解。", .title3, .secondaryLabelColor); l.alignment = .center
+            let l = label(info.lessons.isEmpty ? loc("先从曲库添加几首曲子。") : loc("在左边选一课，写讲解。"), .title3, .secondaryLabelColor); l.alignment = .center
             l.translatesAutoresizingMaskIntoConstraints = false; detail.addSubview(l)
             NSLayoutConstraint.activate([l.centerXAnchor.constraint(equalTo: detail.centerXAnchor), l.centerYAnchor.constraint(equalTo: detail.centerYAnchor)])
         }
@@ -290,7 +295,7 @@ final class CourseEditor: NSWindowController, NSWindowDelegate, NSTableViewDataS
 
     // MARK: 操作
 
-    private func addUnit() { info.units.append(CourseUnit(title: "新的一章")); dirty = true; rebuild(select: .unit(info.units.count - 1)); window?.makeFirstResponder(title) }
+    private func addUnit() { info.units.append(CourseUnit(title: loc("新的一章"))); dirty = true; rebuild(select: .unit(info.units.count - 1)); window?.makeFirstResponder(title) }
 
     private func removeSelected() {
         switch selected {
@@ -315,10 +320,10 @@ final class CourseEditor: NSWindowController, NSWindowDelegate, NSTableViewDataS
                 added[file] = s.data; info.scores[key] = CourseScore(file: file, title: s.title, composer: s.composer, part: s.part)
                 let u = info.units.count - 1
                 info.units[u].lessons.append(CourseMaker.lesson(key, title: s.title, goal: "", text: "", sheet: s.sheet)); last = .lesson(u, info.units[u].lessons.count - 1)
-            } catch { failed.append(error.localizedDescription) }
+            } catch { failed.append(tr(error.localizedDescription)) }
         }
         dirty = true; rebuild(select: last)
-        if !failed.isEmpty { alert("有 \(failed.count) 首没能加入", failed.joined(separator: "\n")) }
+        if !failed.isEmpty { alert(loc("有 \(failed.count) 首没能加入"), failed.joined(separator: "\n")) }
     }
 
     @discardableResult func save() -> Bool {
@@ -329,7 +334,7 @@ final class CourseEditor: NSWindowController, NSWindowDelegate, NSTableViewDataS
             // 读回来检查一遍再存
             let data = try Library.write(base?.edited(i, added: added) ?? CoursePack(i, files: added))
             try Store.shared.putCourse(data)
-        } catch { alert("没有保存成功", error.localizedDescription); return false }
+        } catch { alert(loc("没有保存成功"), tr(error.localizedDescription)); return false }
         dirty = false; Library.selectedCourse = i.id
         close(); MainWindowController.shared.show(.lessons)
         return true
@@ -345,8 +350,8 @@ final class CourseEditor: NSWindowController, NSWindowDelegate, NSTableViewDataS
 
     func windowShouldClose(_ w: NSWindow) -> Bool {
         guard dirty else { return true }
-        let a = NSAlert(); a.messageText = "要保存对课包的修改吗？"; a.informativeText = "不保存的话，刚才的修改会丢掉。"
-        a.addButton(withTitle: "保存"); a.addButton(withTitle: "取消"); a.addButton(withTitle: "不保存")
+        let a = NSAlert(); a.messageText = loc("要保存对课包的修改吗？"); a.informativeText = loc("不保存的话，刚才的修改会丢掉。")
+        a.addButton(withTitle: loc("保存")); a.addButton(withTitle: loc("取消")); a.addButton(withTitle: loc("不保存"))
         a.buttons[0].isEnabled = saveButton.isEnabled
         a.beginSheetModal(for: w) { [weak self] r in
             if r == .alertFirstButtonReturn { DispatchQueue.main.async { self?.save() } } else if r == .alertThirdButtonReturn { self?.dirty = false; self?.close() }
@@ -364,16 +369,16 @@ private final class ScorePicker: NSObject, NSTableViewDataSource, NSTableViewDel
     private var shown: [(id: String, title: String, composer: String)] = []
 
     init(_ done: @escaping ([String]) -> Void) {
-        all = Store.shared.entries.filter(\.ready).map { ($0.id, $0.record.title, $0.record.composer) } + Library.content.songs.map { ($0.id, $0.title, $0.composer) }
+        all = Store.shared.entries.filter(\.ready).map { ($0.id, $0.record.title, $0.record.composer) } + Library.content.songs.map { ($0.id, tr($0.title), tr($0.composer)) }
         shown = all
         super.init()
-        for (id, t, w) in [("title", "曲名", 260.0), ("composer", "作者", 140)] { let c = NSTableColumn(identifier: .init(id)); c.title = t; c.width = w; table.addTableColumn(c) }
+        for (id, t, w) in [("title", loc("曲名"), 260.0), ("composer", loc("作者"), 140)] { let c = NSTableColumn(identifier: .init(id)); c.title = t; c.width = w; table.addTableColumn(c) }
         table.dataSource = self; table.delegate = self; table.allowsMultipleSelection = true; table.style = .inset; table.usesAlternatingRowBackgroundColors = true
         let s = NSScrollView(); s.documentView = table; s.hasVerticalScroller = true; s.borderType = .bezelBorder; s.setContentHuggingPriority(.init(1), for: .vertical)
-        search.placeholderString = "曲名或作者"; search.delegate = self
-        let ok = primary("添加") { [self] in let ids = table.selectedRowIndexes.map { shown[$0].id }; window.sheetParent?.endSheet(window); if !ids.isEmpty { done(ids) } }, cancel = ActionButton("取消") { [self] in window.sheetParent?.endSheet(window) }
+        search.placeholderString = loc("曲名或作者"); search.delegate = self
+        let ok = primary(loc("添加")) { [self] in let ids = table.selectedRowIndexes.map { shown[$0].id }; window.sheetParent?.endSheet(window); if !ids.isEmpty { done(ids) } }, cancel = ActionButton(loc("取消")) { [self] in window.sheetParent?.endSheet(window) }
         ok.keyEquivalent = "\r"; cancel.keyEquivalent = "\u{1b}"
-        window.contentView!.fill(stack([search, s, row([wide(label("按住 ⌘ 或 ⇧ 可以选多首。", .callout, .secondaryLabelColor)), cancel, ok])], spacing: 12), NSEdgeInsets(top: 16, left: 16, bottom: 16, right: 16))
+        window.contentView!.fill(stack([search, s, row([wide(label(loc("按住 ⌘ 或 ⇧ 可以选多首。"), .callout, .secondaryLabelColor)), cancel, ok])], spacing: 12), NSEdgeInsets(top: 16, left: 16, bottom: 16, right: 16))
     }
     func numberOfRows(in t: NSTableView) -> Int { shown.count }
     func tableView(_ t: NSTableView, viewFor c: NSTableColumn?, row r: Int) -> NSView? {

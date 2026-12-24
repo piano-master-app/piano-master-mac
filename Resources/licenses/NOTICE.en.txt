@@ -1,0 +1,54 @@
+Piano Master for macOS
+Copyright (C) 2026 xVanTuring
+
+This program is free software: you can use, modify and redistribute it under the terms of the GNU General Public License, version 3 or (at your option) any later version.
+It comes with no warranty. See the full license text (GPL-3.0) for details.
+Source code: https://github.com/piano-master-app/piano-master-mac
+
+It includes the following works, which remain under their own licenses.
+
+homr: score recognition from photos
+  Uses homr (https://github.com/liebharc/homr), licensed under AGPL-3.0
+  By Christian Liebhardt and others. Version 1.0.0, unmodified. See homr-exception for additional terms.
+  Model weights: CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/, unmodified.
+
+Verovio 6.5.0: score engraving
+  https://www.verovio.org  RISM Digital Center
+  License: LGPL-3.0. A separate file, engraver/verovio-toolkit-wasm.js, unmodified. You may replace it.
+  Source code: https://github.com/rism-digital/verovio
+
+Salamander Grand Piano: piano sound
+  By Alexander Holm
+  License: CC BY 3.0, https://creativecommons.org/licenses/by/3.0/
+  Changes: taken from the reduced set provided by Tone.js, with leading silence removed, shortened and converted to IMA ADPCM.
+
+Bravura: music font
+  Copyright (c) Steinberg Media Technologies GmbH
+  License: SIL Open Font License 1.1
+
+OpenPiano: motion algorithm for the hand demo
+  https://github.com/qiao/openpiano  Copyright (c) 2026 OpenPiano Contributors
+  License: MIT. The algorithm was rewritten and adapted for teaching.
+
+Hand - Realistic: 3D hand model
+  By Dan Ulrich, from Blender Studio Human Base Meshes
+  License: CC0 1.0
+
+Runtime of the recognition engine (release builds only; full license texts are in each package folder under Contents/Resources/engine)
+  Python 3.13  PSF-2.0
+  certifi 2026.11.20  MPL-2.0
+  charset-normalizer 3.5.3  MIT
+  flatbuffers 26.12.11  Apache-2.0
+  idna 3.22  BSD-3-Clause
+  numpy 2.5.5  BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0
+  onnxruntime 1.32.0  MIT
+  opencv-python-headless 5.1.0.95  Apache-2.0, includes FFmpeg (LGPL-2.1) and other dynamic libraries, see LICENSE-3RD-PARTY.txt in its folder
+  packaging 26.4  Apache-2.0 OR BSD-2-Clause
+  pillow 13.0.0  MIT-CMU
+  protobuf 7.37.1  BSD-3-Clause
+  pypdfium2 5.16.0  BSD-3-Clause / Apache-2.0, includes PDFium (BSD-3-Clause) and others
+  requests 2.34.2  Apache-2.0
+  typing_extensions 4.16.0  PSF-2.0
+  urllib3 2.8.1  MIT
+
+The built-in pieces are folk songs, nursery rhymes and works in the public domain, newly notated by this project.

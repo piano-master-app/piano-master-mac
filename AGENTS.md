@@ -41,6 +41,7 @@ Sources/App/Practice/ 练习窗口：控制器、采样钢琴、CoreMIDI、键�
 Sources/App/        Store（曲库、进度、同步、替平板识谱的队列）；照片核对窗口：ScoreDocument（NSDocument）、照片画布、曲谱网页、检查器、引擎进程、系统文字识别
 Resources/engraver/ Verovio 排版页面。`practice.js` / `practice.css` 与安卓端 `assets/engraver/engraver.*` 完全相同，改动时一起改
 Resources/content/  课程和内置曲目，由安卓工程导出，不要手改，见 docs/practice-content.md
+Resources/lang/     译文。`content.*.json` 由安卓工程导出，不要手改；`app.*.json` 是 Mac 界面的
 Resources/piano/    钢琴采样，与安卓端相同
 Resources/hand/     手势演示的手和琴键模型（tools/hand/bake.py 生成），与安卓端相同
 engine/pm_engine/   识谱引擎（Python）：直接读 PDF（vector / marks / pdf）和图像识别（recognize 等），见 engine/README.md
@@ -53,6 +54,7 @@ engine/synth/       随机练习曲生成器（答案 + 仿真照片）    engin
 - 判定在 `practice` 队列里每 4 毫秒推进一次，界面只读 `PracticeController` 在主线程上的属性；MIDI 回调在 CoreMIDI 的线程上。
 - 窗口被完全挡住时系统会暂停网页的动画回调，`practice.html` 里有定时后备；自检的窗口在最底层，另外关掉了遮挡检测。
 - **课包**（`docs/course-format.md`，两个仓库各一份，保持一致）存在曲库里，扩展名 `pmcourse`，编号就是课包自己的 `id`；`Store.entries` 不含课包，课包在 `Store.courses`。课的编号是“课包:课”，曲子是“课包:曲谱键”。现成的课包和制作工具在单独的仓库 [piano-master-courses](https://github.com/piano-master-app/piano-master-courses)。
+- **界面文字**：代码里写中文，`loc("已导入 \(n) 首")` 显示时查 `Resources/lang` 换成别的语言，数据里的文字（课程、曲名、计划、报错）用 `tr(…)`。加了新文字要在 `app.en.json` 补译文，`LangTests` 会检查。**存盘和发给平板的只放中文原文**。英文按英文习惯写，不要逐句直译。自检脚本加 `PM_LANG=en` 用英文界面跑，会报出没翻译的地方。
 - **手势演示**见 `docs/hand-motion.md`：动作在 `PracticeKit/Hand`，与安卓端逐行对应；画面用 Metal，着色器是资源文件、启动时编译（不要求装 Metal 工具链）。`Prefs` 新增的项要用可选值，否则旧的 `local.json` 会读不出来，配对信息就丢了。
 - 音频回调里不分配内存、不等锁：只尝试加锁取指令，拿不到就下一周期再取。
 - 练习窗口全程序只有一个，曲谱网页也只有一份（载入较慢），换内容时重复使用。

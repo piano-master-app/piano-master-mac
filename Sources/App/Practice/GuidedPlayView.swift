@@ -63,18 +63,18 @@ final class GuidedPlayView: NSView {
     private var handButton: ActionButton!
 
     init(_ sheet: SheetMusic, _ timeline: Timeline, pieceID: String?, title: String, text: String, mode: PracticeMode, hands: Set<Hand>, speed: Double, anyPitch: Bool = false, view: PlayView, hints: HintMode,
-         passPercent: Int, range: ClosedRange<Int>? = nil, doneLabel: String = "继续", onRun: @escaping (RunResult?) -> Void = { _ in }, onDone: @escaping () -> Void) {
+         passPercent: Int, range: ClosedRange<Int>? = nil, doneLabel: String = loc("继续"), onRun: @escaping (RunResult?) -> Void = { _ in }, onDone: @escaping () -> Void) {
         let c = PracticeController(sheet, timeline, pieceID: pieceID, mode: mode, hands: hands, speed: speed, anyPitch: anyPitch, range: range, hints: hints)
         controller = c; self.view = view; self.passPercent = passPercent; self.doneLabel = doneLabel; self.onDone = onDone
-        dots = BeatDots(c); play = ActionButton("", symbol: "play.fill", tip: "播放或暂停（空格）") { c.toggle() }
+        dots = BeatDots(c); play = ActionButton("", symbol: "play.fill", tip: loc("播放或暂停（空格）")) { c.toggle() }
         super.init(frame: .zero)
         let shown = timeline.notes.filter { n in range.map { $0.contains(timeline.measures[n.measure].written.index) } ?? true }, notes = shown.isEmpty ? timeline.notes : shown
         let layout = KeyLayout.fitting(notes.map(\.midi).min() ?? 60, notes.map(\.midi).max() ?? 72, 24)
         let head = NSView()
         play.controlSize = .large
-        handButton = ActionButton("手势", symbol: "hand.raised", tip: "用 3D 双手示范怎么弹") { [weak self] in self?.toggleHands() }
+        handButton = ActionButton(loc("手势"), symbol: "hand.raised", tip: loc("用 3D 双手示范怎么弹")) { [weak self] in self?.toggleHands() }
         handButton.setButtonType(.pushOnPushOff)
-        head.fill(row([column([label(title, .title2, bold: true), label(text, .body, .secondaryLabelColor)], spacing: 3), spacer(), dots, play, handButton, ActionButton("跳过", onDone)], spacing: 12), NSEdgeInsets(top: 10, left: 20, bottom: 10, right: 16))
+        head.fill(row([column([label(title, .title2, bold: true), label(text, .body, .secondaryLabelColor)], spacing: 3), spacer(), dots, play, handButton, ActionButton(loc("跳过"), onDone)], spacing: 12), NSEdgeInsets(top: 10, left: 20, bottom: 10, right: 16))
 
         if view != .fall {
             let s = PlayerWindowController.shared.scoreView, store = Store.shared
@@ -90,7 +90,7 @@ final class GuidedPlayView: NSView {
         NSLayoutConstraint.activate([count.centerXAnchor.constraint(equalTo: middle.centerXAnchor), count.centerYAnchor.constraint(equalTo: middle.centerYAnchor)])
         // 开始前的提示，不挡曲谱
         hint.wantsLayer = true; hint.layer?.cornerRadius = 16; hint.layer?.backgroundColor = Palette.ink.cgColor
-        let words = label("按下键盘上亮起的琴键，就开始了", .title3, .white); hint.fill(words, NSEdgeInsets(top: 7, left: 18, bottom: 7, right: 18)); hint.translatesAutoresizingMaskIntoConstraints = false
+        let words = label(loc("按下键盘上亮起的琴键，就开始了"), .title3, .white); hint.fill(words, NSEdgeInsets(top: 7, left: 18, bottom: 7, right: 18)); hint.translatesAutoresizingMaskIntoConstraints = false
         middle.addSubview(hint)
         NSLayoutConstraint.activate([hint.centerXAnchor.constraint(equalTo: middle.centerXAnchor), view == .staff ? hint.bottomAnchor.constraint(equalTo: middle.bottomAnchor, constant: -12) : hint.topAnchor.constraint(equalTo: middle.topAnchor, constant: 12)])
 
@@ -141,7 +141,7 @@ final class GuidedPlayView: NSView {
         if c.playing { touched = true }
         dots.isHidden = c.mode == .wait; dots.refresh()
         play.isHidden = !(touched && c.mode != .wait)
-        play.image = NSImage(systemSymbolName: c.playing ? "pause.fill" : "play.fill", accessibilityDescription: c.playing ? "暂停" : "播放")
+        play.image = NSImage(systemSymbolName: c.playing ? "pause.fill" : "play.fill", accessibilityDescription: c.playing ? loc("暂停") : loc("播放"))
         count.show(c)
         hint.isHidden = touched || c.mode != .wait || c.result != nil
         // 状态没变就不重建卡片，免得正要点的按钮被换掉
@@ -151,11 +151,11 @@ final class GuidedPlayView: NSView {
         overlay?.removeFromSuperview(); overlay = nil
         let views: [NSView]
         if let r = c.result { views = resultCard(r) } else if key == "听完" {
-            views = [big("听完了"), wrapped("心里能跟着哼出来，弹起来会容易很多。"), row([ActionButton("再听一遍") { c.play() }, primary(doneLabel, onDone)])]
+            views = [big(loc("听完了")), wrapped(loc("心里能跟着哼出来，弹起来会容易很多。")), row([ActionButton(loc("再听一遍")) { c.play() }, primary(doneLabel, onDone)])]
         } else if key == "开始" {
-            let b = ActionButton("", symbol: "play.circle.fill", tip: "开始（空格）") { c.play() }
+            let b = ActionButton("", symbol: "play.circle.fill", tip: loc("开始（空格）")) { c.play() }
             b.isBordered = false; b.symbolConfiguration = .init(pointSize: 68, weight: .regular); b.contentTintColor = .controlAccentColor
-            views = [b, wrapped(c.mode == .listen ? "点一下开始听" : "手放好再点开始，会先数一小节预备拍", .labelColor)]
+            views = [b, wrapped(c.mode == .listen ? loc("点一下开始听") : loc("手放好再点开始，会先数一小节预备拍"), .labelColor)]
         } else { return }
         let o = OverlayView(views); overlay = o
         middle.fill(o)
@@ -165,15 +165,15 @@ final class GuidedPlayView: NSView {
         let c = controller, ok = r.percent >= passPercent, next = NextStep.after(r, c.mode) { c.sheet.measures[$0].number }
         var silent = false
         if case .nothingHeard = next { silent = true }
-        var views: [NSView] = silent ? [big("没听到你弹琴")] : [stars(r.stars, 34), big("准确率 \(r.percent)%")]
-        views.append(wrapped(ok ? "过关了" : next.advice, ok ? Palette.ok : .labelColor))
-        if ok { views.append(row([ActionButton("再来一遍") { [weak self] in self?.again() }, primary(doneLabel, onDone)])); return views }
-        let left = silent ? ActionButton("检查连接") { ConnectWindowController.shared.showWindow(nil) } : ActionButton("先往下学", onDone)
+        var views: [NSView] = silent ? [big(loc("没听到你弹琴"))] : [stars(r.stars, 34), big(loc("准确率 \(r.percent)%"))]
+        views.append(wrapped(ok ? loc("过关了") : tr(next.advice), ok ? Palette.ok : .labelColor))
+        if ok { views.append(row([ActionButton(loc("再来一遍")) { [weak self] in self?.again() }, primary(doneLabel, onDone)])); return views }
+        let left = silent ? ActionButton(loc("检查连接")) { ConnectWindowController.shared.showWindow(nil) } : ActionButton(loc("先往下学"), onDone)
         let right: ActionButton
         switch next {
-        case .backToWait: right = primary("先不计时间弹") { c.setMode(.wait) }
-        case .slowDown(let v, _) where v < r.speed: right = primary("放慢到 \(Int((v * 100).rounded()))% 再来") { [weak self] in c.setSpeed(v); self?.again() }
-        default: right = primary("再来一遍") { [weak self] in self?.again() }
+        case .backToWait: right = primary(loc("先不计时间弹")) { c.setMode(.wait) }
+        case .slowDown(let v, _) where v < r.speed: right = primary(loc("放慢到 \(Int((v * 100).rounded()))% 再来")) { [weak self] in c.setSpeed(v); self?.again() }
+        default: right = primary(loc("再来一遍")) { [weak self] in self?.again() }
         }
         views.append(row([left, right]))
         return views

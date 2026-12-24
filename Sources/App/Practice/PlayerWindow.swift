@@ -69,15 +69,15 @@ final class PlayerWindowController: NSWindowController, NSWindowDelegate, NSTool
 
     private func refreshStatus() {
         let d = MidiHub.shared.devices
-        status?.image = NSImage(systemSymbolName: d.isEmpty ? "pianokeys" : "pianokeys.inverse", accessibilityDescription: "琴的连接")
-        status?.title = d.isEmpty ? "连接钢琴" : d.map(\.name).joined(separator: "、")
-        status?.toolTip = d.isEmpty ? "还没有连接琴。\(ComputerKeys.help)" : "已连接：\(status!.title)"
+        status?.image = NSImage(systemSymbolName: d.isEmpty ? "pianokeys" : "pianokeys.inverse", accessibilityDescription: loc("琴的连接"))
+        status?.title = d.isEmpty ? loc("连接钢琴") : d.map(\.name).joined(separator: loc("、"))
+        status?.toolTip = d.isEmpty ? loc("还没有连接琴。\(ComputerKeys.help)") : loc("已连接：\(status!.title)")
     }
     @objc private func connect(_ s: Any?) { ConnectWindowController.shared.showWindow(s) }
     func toolbarDefaultItemIdentifiers(_ t: NSToolbar) -> [NSToolbarItem.Identifier] { [.flexibleSpace, .init("piano")] }
     func toolbarAllowedItemIdentifiers(_ t: NSToolbar) -> [NSToolbarItem.Identifier] { toolbarDefaultItemIdentifiers(t) }
     func toolbar(_ t: NSToolbar, itemForItemIdentifier id: NSToolbarItem.Identifier, willBeInsertedIntoToolbar f: Bool) -> NSToolbarItem? {
-        let i = NSToolbarItem(itemIdentifier: id); i.label = "琴"; i.isBordered = true; i.target = self; i.action = #selector(connect)
+        let i = NSToolbarItem(itemIdentifier: id); i.label = loc("琴"); i.isBordered = true; i.target = self; i.action = #selector(connect)
         status = i; refreshStatus()
         return i
     }

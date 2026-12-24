@@ -1,5 +1,6 @@
 import AppKit
 import ScoreKit
+import PracticeKit
 
 /// 单个字母、方向键这类快捷键只在没有输入框时生效；网页视图会吃掉按键，所以在窗口这一层截下来。
 final class ScoreWindow: NSWindow {
@@ -42,7 +43,7 @@ final class ScoreWindowController: NSWindowController, NSToolbarDelegate, NSMenu
         let middle = NSView()
         middle.fill(pane)
         hint.orientation = .vertical; hint.spacing = 10; hint.alignment = .leading
-        for t in ["1. 左边放入曲谱照片，框住要识别的这一首", "2. 点“识别这一页”，几秒后这里出现曲谱", "3. 对照着照片核对，按右边的清单修改", "4. 保存的文件可以直接在平板上打开练习"] { hint.addArrangedSubview(label(t, .title3, .secondaryLabelColor)) }
+        for t in [loc("1. 左边放入曲谱照片，框住要识别的这一首"), loc("2. 点“识别这一页”，几秒后这里出现曲谱"), loc("3. 对照着照片核对，按右边的清单修改"), loc("4. 保存的文件可以直接在平板上打开练习")] { hint.addArrangedSubview(label(t, .title3, .secondaryLabelColor)) }
         hint.translatesAutoresizingMaskIntoConstraints = false
         middle.addSubview(hint)
         NSLayoutConstraint.activate([hint.centerXAnchor.constraint(equalTo: middle.centerXAnchor), hint.centerYAnchor.constraint(equalTo: middle.centerYAnchor)])
@@ -102,7 +103,7 @@ final class ScoreWindowController: NSWindowController, NSToolbarDelegate, NSMenu
         case 48: doc.nextIssue(flags.contains(.shift) ? -1 : 1)
         case 36, 76:
             guard let n = doc.selection.flatMap({ doc.score?.note($0) }) else { return false }
-            if n.pitch == nil { doc.change("改成音符") { s, id in s.fill(id); return id } } else { doc.change("插入音符") { s, id in s.insertAfter(id) } }
+            if n.pitch == nil { doc.change(loc("改成音符")) { s, id in s.fill(id); return id } } else { doc.change(loc("插入音符")) { s, id in s.insertAfter(id) } }
         case 53: doc.select(nil)
         default:
             switch e.charactersIgnoringModifiers {
@@ -111,7 +112,7 @@ final class ScoreWindowController: NSWindowController, NSToolbarDelegate, NSMenu
             case ".": doc.toggleDot()
             case "[": doc.shiftLength(1)
             case "]": doc.shiftLength(-1)
-            case "t", "T": doc.change("延音线") { s, id in s.toggleTie(id); return nil }
+            case "t", "T": doc.change(loc("延音线")) { s, id in s.toggleTie(id); return nil }
             default: return false
             }
         }
@@ -153,7 +154,7 @@ final class ScoreWindowController: NSWindowController, NSToolbarDelegate, NSMenu
     func validateMenuItem(_ m: NSMenuItem) -> Bool {
         switch m.action {
         case #selector(recognizePage), #selector(newFromSamePhoto), #selector(removePhoto): return !doc.package.pages.isEmpty && doc.working == nil
-        case #selector(playScore): m.title = doc.player.isPlaying ? "停止" : "试听"; return doc.score != nil
+        case #selector(playScore): m.title = doc.player.isPlaying ? loc("停止") : loc("试听"); return doc.score != nil
         case #selector(nextIssue): return !doc.issues.isEmpty
         case #selector(zoomScoreIn), #selector(zoomScoreOut): return doc.score != nil
         default: return true
@@ -162,13 +163,13 @@ final class ScoreWindowController: NSWindowController, NSToolbarDelegate, NSMenu
 
     private func refreshPlay() {
         let on = doc.player.isPlaying
-        playItem?.label = on ? "停止" : "试听"
+        playItem?.label = on ? loc("停止") : loc("试听")
         playItem?.image = NSImage(systemSymbolName: on ? "stop.fill" : "play.fill", accessibilityDescription: playItem?.label)
     }
 
     static let items: [(id: String, name: String, symbol: String, action: Selector)] = [
-        ("add", "添加照片", "photo.badge.plus", #selector(addPhotos)), ("play", "试听", "play.fill", #selector(playScore)),
-        ("out", "缩小", "minus.magnifyingglass", #selector(zoomScoreOut)), ("in", "放大", "plus.magnifyingglass", #selector(zoomScoreIn)),
+        ("add", loc("添加照片"), "photo.badge.plus", #selector(addPhotos)), ("play", loc("试听"), "play.fill", #selector(playScore)),
+        ("out", loc("缩小"), "minus.magnifyingglass", #selector(zoomScoreOut)), ("in", loc("放大"), "plus.magnifyingglass", #selector(zoomScoreIn)),
     ]
     func toolbarDefaultItemIdentifiers(_ t: NSToolbar) -> [NSToolbarItem.Identifier] { [.init("add"), .flexibleSpace, .init("play"), .init("out"), .init("in"), .inspectorTrackingSeparator, .flexibleSpace, .toggleInspector] }
     func toolbarAllowedItemIdentifiers(_ t: NSToolbar) -> [NSToolbarItem.Identifier] { toolbarDefaultItemIdentifiers(t) }

@@ -16,7 +16,7 @@ final class LibraryPage: NSView, MainPage, NSTableViewDataSource, NSTableViewDel
 
     init() {
         super.init(frame: .zero)
-        for (id, name, width) in [("title", "曲名", 280.0), ("composer", "作者", 130), ("difficulty", "难度", 60), ("measures", "小节", 50), ("best", "成绩", 90), ("kind", "来源", 90), ("updated", "修改时间", 140)] {
+        for (id, name, width) in [("title", loc("曲名"), 280.0), ("composer", loc("作者"), 130), ("difficulty", loc("难度"), 60), ("measures", loc("小节"), 50), ("best", loc("成绩"), 90), ("kind", loc("来源"), 90), ("updated", loc("修改时间"), 140)] {
             let c = NSTableColumn(identifier: .init(id)); c.title = name; c.width = width
             c.sortDescriptorPrototype = NSSortDescriptor(key: id, ascending: id == "title" || id == "composer" || id == "difficulty")
             table.addTableColumn(c)
@@ -25,9 +25,9 @@ final class LibraryPage: NSView, MainPage, NSTableViewDataSource, NSTableViewDel
         table.target = self; table.doubleAction = #selector(openSelected); table.registerForDraggedTypes([.fileURL])
         let menu = NSMenu(); menu.delegate = self; table.menu = menu
         let scroll = NSScrollView(); scroll.documentView = table; scroll.hasVerticalScroller = true; scroll.borderType = .noBorder
-        search.placeholderString = "曲名或作者"; search.delegate = self; search.widthAnchor.constraint(equalToConstant: 200).isActive = true
+        search.placeholderString = loc("曲名或作者"); search.delegate = self; search.widthAnchor.constraint(equalToConstant: 200).isActive = true
         let head = NSView(), foot = NSView()
-        head.fill(row([SegmentsView(Filter.allCases, .all, \.rawValue) { [weak self] in self?.filter = $0; self?.reload() }, spacer(), search, ActionButton("导入…", symbol: "square.and.arrow.down", tip: "支持 MuseScore、MusicXML、MIDI；照片和 PDF 会打开识谱窗口") { [weak self] in self?.importFiles(nil) }]), NSEdgeInsets(top: 10, left: 16, bottom: 10, right: 16))
+        head.fill(row([SegmentsView(Filter.allCases, .all, { tr($0.rawValue) }) { [weak self] in self?.filter = $0; self?.reload() }, spacer(), search, ActionButton(loc("导入…"), symbol: "square.and.arrow.down", tip: loc("支持 MuseScore、MusicXML、MIDI；照片和 PDF 会打开识谱窗口")) { [weak self] in self?.importFiles(nil) }]), NSEdgeInsets(top: 10, left: 16, bottom: 10, right: 16))
         foot.fill(status, NSEdgeInsets(top: 6, left: 18, bottom: 8, right: 18))
         fill(stack([head, scroll, foot])); scroll.setContentHuggingPriority(.init(1), for: .vertical)
     }
@@ -37,10 +37,10 @@ final class LibraryPage: NSView, MainPage, NSTableViewDataSource, NSTableViewDel
         let keep = Set(table.selectedRowIndexes.compactMap { rows.indices.contains($0) ? rows[$0].id : nil }), progress = store.progress.pieces
         let mine = filter == .all || filter == .mine ? store.entries.map { e in
             Row(id: e.id, title: e.record.title, composer: e.record.composer, difficulty: e.record.difficulty, measures: e.record.measures, best: progress[e.id]?.bestPercent ?? 0,
-                kind: !e.ready ? "等待传来" : ["mscz", "mscx"].contains(e.record.ext) ? "MuseScore" : ["mid", "midi"].contains(e.record.ext) ? "MIDI" : "MusicXML", updated: e.record.updatedAt, record: e.record, ready: e.ready)
+                kind: !e.ready ? loc("等待传来") : ["mscz", "mscx"].contains(e.record.ext) ? "MuseScore" : ["mid", "midi"].contains(e.record.ext) ? "MIDI" : "MusicXML", updated: e.record.updatedAt, record: e.record, ready: e.ready)
         } : []
         let songs = Library.content.songs.filter { filter == .all || (filter == .song && $0.shelf == .song) || (filter == .technique && $0.shelf == .technique) }.map { s in
-            Row(id: s.id, title: s.title, composer: s.composer, difficulty: Library.difficulty(s), measures: 0, best: progress[s.id]?.bestPercent ?? 0, kind: s.shelf == .song ? "内置" : "基本功", updated: 0, record: nil, ready: true)
+            Row(id: s.id, title: tr(s.title), composer: tr(s.composer), difficulty: Library.difficulty(s), measures: 0, best: progress[s.id]?.bestPercent ?? 0, kind: s.shelf == .song ? loc("内置") : loc("基本功"), updated: 0, record: nil, ready: true)
         }
         let q = query.trimmingCharacters(in: .whitespaces)
         rows = (mine + songs).filter { q.isEmpty || ($0.title + " " + $0.composer).localizedStandardContains(q) }
@@ -58,8 +58,8 @@ final class LibraryPage: NSView, MainPage, NSTableViewDataSource, NSTableViewDel
         table.reloadData()
         table.selectRowIndexes(IndexSet(rows.enumerated().filter { keep.contains($0.element.id) }.map(\.offset)), byExtendingSelection: false)
         let busy = store.jobs.values.first { $0.state == "working" }, pads = store.pads.filter { store.server.online.contains($0.id) }.map(\.name)
-        status.stringValue = ["我的曲谱 \(store.entries.count) 份", busy.map { "正在替平板识别“\($0.name)”" + ($0.pages > 1 ? "（第 \($0.page + 1) / \($0.pages) 页）" : "") } ?? "",
-                              pads.isEmpty ? (store.pads.isEmpty ? "" : "平板不在线") : "已连接：\(pads.joined(separator: "、"))"].filter { !$0.isEmpty }.joined(separator: "  ·  ")
+        status.stringValue = [loc("我的曲谱 \(store.entries.count) 份"), busy.map { loc("正在替平板识别“\($0.name)”") + ($0.pages > 1 ? loc("（第 \($0.page + 1) / \($0.pages) 页）") : "") } ?? "",
+                              pads.isEmpty ? (store.pads.isEmpty ? "" : loc("平板不在线")) : loc("已连接：\(pads.joined(separator: loc("、")))")].filter { !$0.isEmpty }.joined(separator: "  ·  ")
     }
 
     func numberOfRows(in t: NSTableView) -> Int { rows.count }
@@ -72,7 +72,7 @@ final class LibraryPage: NSView, MainPage, NSTableViewDataSource, NSTableViewDel
         case "composer": r.composer.components(separatedBy: "\n")[0]
         case "difficulty": r.difficulty > 0 ? difficultyWord(r.difficulty) : ""
         case "measures": r.measures > 0 ? "\(r.measures)" : ""
-        case "best": store.progress.pieces[r.id]?.learnedAll == true ? "已学会" : r.best > 0 ? "最好 \(r.best)%" : ""
+        case "best": store.progress.pieces[r.id]?.learnedAll == true ? loc("已学会") : r.best > 0 ? loc("最好 \(r.best)%") : ""
         case "kind": r.kind
         default: r.updated > 0 ? Date(timeIntervalSince1970: Double(r.updated) / 1000).formatted(date: .numeric, time: .shortened) : ""
         }
@@ -94,19 +94,19 @@ final class LibraryPage: NSView, MainPage, NSTableViewDataSource, NSTableViewDel
         guard let r = list.first else { return }
         func item(_ t: String, _ a: Selector) { m.addItem(withTitle: t, action: a, keyEquivalent: "").target = self }
         if list.count == 1 {
-            item("打开", #selector(openSelected)); item("自由练习", #selector(practiceSelected))
+            item(loc("打开"), #selector(openSelected)); item(loc("自由练习"), #selector(practiceSelected))
             if let rec = r.record {
                 if rec.partNames.count > 1 {
-                    let parts = NSMenuItem(title: "练习声部", action: nil, keyEquivalent: ""), sub = NSMenu()
+                    let parts = NSMenuItem(title: loc("练习声部"), action: nil, keyEquivalent: ""), sub = NSMenu()
                     for (i, n) in rec.partNames.enumerated() { let p = NSMenuItem(title: n, action: #selector(pickPart), keyEquivalent: ""); p.target = self; p.tag = i; p.state = i == rec.partIndex ? .on : .off; sub.addItem(p) }
                     parts.submenu = sub; m.addItem(parts)
                 }
                 m.addItem(.separator())
-                if ["mxl", "musicxml", "xml"].contains(rec.ext) { item("修改曲谱、对照照片…", #selector(editSelected)) }
-                item("重新命名…", #selector(renameSelected)); item("导出…", #selector(exportSelected))
+                if ["mxl", "musicxml", "xml"].contains(rec.ext) { item(loc("修改曲谱、对照照片…"), #selector(editSelected)) }
+                item(loc("重新命名…"), #selector(renameSelected)); item(loc("导出…"), #selector(exportSelected))
             }
         }
-        if list.contains(where: { $0.record != nil }) { m.addItem(.separator()); item("删除", #selector(delete(_:))) }
+        if list.contains(where: { $0.record != nil }) { m.addItem(.separator()); item(loc("删除"), #selector(delete(_:))) }
     }
 
     /// 打开曲谱的修改窗口（对照照片）。
@@ -121,7 +121,7 @@ final class LibraryPage: NSView, MainPage, NSTableViewDataSource, NSTableViewDel
     @objc private func renameSelected() {
         guard let r = chosen.first, let window else { return }
         let a = NSAlert(), f = NSTextField(string: r.title); f.frame = NSRect(x: 0, y: 0, width: 260, height: 24)
-        a.messageText = "重新命名"; a.accessoryView = f; a.addButton(withTitle: "保存"); a.addButton(withTitle: "取消"); a.window.initialFirstResponder = f
+        a.messageText = loc("重新命名"); a.accessoryView = f; a.addButton(withTitle: loc("保存")); a.addButton(withTitle: loc("取消")); a.window.initialFirstResponder = f
         a.beginSheetModal(for: window) { [store] b in if b == .alertFirstButtonReturn { store.rename(r.id, f.stringValue.trimmingCharacters(in: .whitespaces)) } }
     }
     @objc private func exportSelected() {
@@ -135,13 +135,13 @@ final class LibraryPage: NSView, MainPage, NSTableViewDataSource, NSTableViewDel
     @objc func delete(_ s: Any?) {
         let list = chosen.filter { $0.record != nil }
         guard !list.isEmpty, let window else { NSSound.beep(); return }
-        let a = NSAlert(); a.messageText = list.count == 1 ? "删除“\(list[0].title)”？" : "删除选中的 \(list.count) 份曲谱？"
-        a.informativeText = store.pads.isEmpty ? "文件会移到废纸篓，练习记录保留。" : "平板上的也会一起删除；这台 Mac 上的文件会移到废纸篓。练习记录保留。"
-        a.addButton(withTitle: "删除").hasDestructiveAction = true; a.addButton(withTitle: "取消")
+        let a = NSAlert(); a.messageText = list.count == 1 ? loc("删除“\(list[0].title)”？") : loc("删除选中的 \(list.count) 份曲谱？")
+        a.informativeText = store.pads.isEmpty ? loc("文件会移到废纸篓，练习记录保留。") : loc("平板上的也会一起删除；这台 Mac 上的文件会移到废纸篓。练习记录保留。")
+        a.addButton(withTitle: loc("删除")).hasDestructiveAction = true; a.addButton(withTitle: loc("取消"))
         a.beginSheetModal(for: window) { [store] b in if b == .alertFirstButtonReturn { list.forEach { store.remove($0.id) } } }
     }
     @objc func importFiles(_ s: Any?) {
-        let p = NSOpenPanel(); p.allowsMultipleSelection = true; p.prompt = "导入"; p.allowedContentTypes = Self.types.compactMap { UTType(filenameExtension: $0) } + PhotoTools.types
+        let p = NSOpenPanel(); p.allowsMultipleSelection = true; p.prompt = loc("导入"); p.allowedContentTypes = Self.types.compactMap { UTType(filenameExtension: $0) } + PhotoTools.types
         guard let window else { return }
         p.beginSheetModal(for: window) { r in if r == .OK { MainWindowController.shared.importFiles(p.urls) } }
     }

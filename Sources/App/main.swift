@@ -1,4 +1,5 @@
 import AppKit
+import PracticeKit
 
 /// 系统会吞掉界面线程上的异常，只留一行看不到原因的日志；这里把原因和位置写出来，便于排查。
 final class PianoMasterApp: NSApplication {
@@ -8,6 +9,7 @@ final class PianoMasterApp: NSApplication {
     }
 }
 
+Language.start()
 let app = PianoMasterApp.shared
 let delegate = AppDelegate()
 app.delegate = delegate

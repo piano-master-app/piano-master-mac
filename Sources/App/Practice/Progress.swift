@@ -141,8 +141,8 @@ extension Store {
 }
 
 /// 推荐指法显示多少。曲谱原有的标注始终显示。取值与安卓端一致。
-enum FingerMode: String, CaseIterable { case off = "OFF", key = "KEY", all = "ALL"; var label: String { switch self { case .off: "关闭"; case .key: "关键处"; case .all: "全部" } } }
-enum HintMode: String, CaseIterable { case always = "ALWAYS", stuck = "STUCK", off = "OFF"; var label: String { switch self { case .always: "一直"; case .stuck: "卡住时"; case .off: "关闭" } } }
+enum FingerMode: String, CaseIterable { case off = "OFF", key = "KEY", all = "ALL"; var label: String { switch self { case .off: "关闭‖选项"; case .key: "关键处"; case .all: "全部" } } }
+enum HintMode: String, CaseIterable { case always = "ALWAYS", stuck = "STUCK", off = "OFF"; var label: String { switch self { case .always: "一直"; case .stuck: "卡住时"; case .off: "关闭‖选项" } } }
 
 extension PlanItem {
     init?(json j: JSONValue) {
@@ -187,10 +187,13 @@ enum Library {
 
     @MainActor static func title(_ id: String) -> String? { Store.shared.state.items[id].flatMap { $0.deleted ? nil : $0.title } ?? content.song(id)?.title ?? coursePiece(id).map { p, k in let t = p.info.scores[k]!.title; return t.isEmpty ? p.title : t } }
 
+    /// 显示用的曲名：自己导入的照原名，内置的和课包里的翻译。
+    @MainActor static func shown(_ id: String) -> String? { title(id).map { Store.shared.state.items[id] == nil ? tr($0) : $0 } }
+
     /// 在后台读入一首曲子。
     @MainActor static func load(_ id: String) async throws -> Piece {
         if let r = Store.shared.state.items[id], !r.deleted, let url = Store.shared.url(id) {
-            guard FileManager.default.fileExists(atPath: url.path) else { throw ScoreFormatError("这份曲谱还在从平板传来，请稍等") }
+            guard FileManager.default.fileExists(atPath: url.path) else { throw ScoreFormatError(loc("这份曲谱还在从平板传来，请稍等")) }
             return try await Task.detached(priority: .userInitiated) {
                 let sheet = try ScoreImporter.load(Data(contentsOf: url), fileName: url.lastPathComponent, partIndex: r.partIndex)
                 _ = sheet.engravingXML
@@ -198,13 +201,13 @@ enum Library {
             }.value
         }
         if let (p, key) = coursePiece(id) {
-            return try await Task.detached(priority: .userInitiated) { let s = try p.sheet(key); return Piece(id: id, title: s.title, composer: s.composer, difficulty: nil, sheet: s) }.value
+            return try await Task.detached(priority: .userInitiated) { let s = try p.sheet(key); return Piece(id: id, title: tr(s.title), composer: tr(s.composer), difficulty: nil, sheet: s) }.value
         }
-        guard let song = content.song(id) else { throw ScoreFormatError("找不到这首曲子") }
+        guard let song = content.song(id) else { throw ScoreFormatError(loc("找不到这首曲子")) }
         return try await Task.detached(priority: .userInitiated) {
             let sheet = try content.sheet(song.score)
-            let p = Piece(id: id, title: song.title, composer: song.composer, difficulty: nil, sheet: sheet)
-            return Piece(id: id, title: song.title, composer: song.composer, difficulty: min(p.difficulty, song.difficulty * 2), sheet: sheet)
+            let p = Piece(id: id, title: tr(song.title), composer: tr(song.composer), difficulty: nil, sheet: sheet)
+            return Piece(id: id, title: tr(song.title), composer: tr(song.composer), difficulty: min(p.difficulty, song.difficulty * 2), sheet: sheet)
         }.value
     }
 }

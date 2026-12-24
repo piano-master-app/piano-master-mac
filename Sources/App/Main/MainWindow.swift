@@ -50,7 +50,7 @@ final class MainWindowController: NSWindowController, NSToolbarDelegate, NSTable
         if pages[s] == nil {
             pages[s] = switch s { case .today: TodayPage(); case .lessons: LessonsPage(); case .library: LibraryPage(); case .reading: ReadingPage(); case .free: FreePlayPage(); case .records: RecordsPage() }
         }
-        put(pages[s]!); window?.title = s.rawValue; window?.subtitle = ""
+        put(pages[s]!); window?.title = tr(s.rawValue); window?.subtitle = ""
         pages[s]!.reload()
         window?.toolbar?.validateVisibleItems()
     }
@@ -62,7 +62,7 @@ final class MainWindowController: NSWindowController, NSToolbarDelegate, NSTable
         showWindow(nil)
         if section == .free { show(.library) }
         let p = PiecePage(id); piece = p
-        put(p); window?.title = Library.title(id) ?? "曲目"
+        put(p); window?.title = Library.shown(id) ?? loc("曲目")
         window?.toolbar?.validateVisibleItems()
     }
 
@@ -73,10 +73,10 @@ final class MainWindowController: NSWindowController, NSToolbarDelegate, NSTable
         guard !urls.isEmpty else { return }
         var failed: [String] = [], last: String?, course: String?
         for u in urls {
-            do { let id = try Store.shared.importFile(u); if Store.shared.state.items[id]?.ext == CoursePack.fileExtension { course = id } else { last = id } } catch { failed.append("\(u.lastPathComponent)：\(error.localizedDescription)") }
+            do { let id = try Store.shared.importFile(u); if Store.shared.state.items[id]?.ext == CoursePack.fileExtension { course = id } else { last = id } } catch { failed.append(loc("\(u.lastPathComponent)：\(tr(error.localizedDescription))")) }
         }
         if let course { Library.selectedCourse = course; showWindow(nil); show(.lessons) } else if urls.count == 1, let last { open(piece: last) }
-        if !failed.isEmpty, let window { showWindow(nil); let a = NSAlert(); a.messageText = "有 \(failed.count) 个文件没能导入"; a.informativeText = failed.prefix(12).joined(separator: "\n"); a.beginSheetModal(for: window) }
+        if !failed.isEmpty, let window { showWindow(nil); let a = NSAlert(); a.messageText = loc("有 \(failed.count) 个文件没能导入"); a.informativeText = failed.prefix(12).joined(separator: "\n"); a.beginSheetModal(for: window) }
     }
 
     private func put(_ v: NSView) {
@@ -103,13 +103,13 @@ final class MainWindowController: NSWindowController, NSToolbarDelegate, NSTable
 
     private func refreshPiano() {
         let d = MidiHub.shared.devices
-        pianoItem?.image = NSImage(systemSymbolName: d.isEmpty ? "pianokeys" : "pianokeys.inverse", accessibilityDescription: "琴的连接")
-        pianoItem?.title = d.isEmpty ? "连接钢琴" : d.map(\.name).joined(separator: "、"); pianoItem?.toolTip = d.isEmpty ? "还没有连接琴" : "已连接：\(pianoItem!.title)"
+        pianoItem?.image = NSImage(systemSymbolName: d.isEmpty ? "pianokeys" : "pianokeys.inverse", accessibilityDescription: loc("琴的连接"))
+        pianoItem?.title = d.isEmpty ? loc("连接钢琴") : d.map(\.name).joined(separator: loc("、")); pianoItem?.toolTip = d.isEmpty ? loc("还没有连接琴") : loc("已连接：\(pianoItem!.title)")
     }
 
     func numberOfRows(in t: NSTableView) -> Int { Section.allCases.count }
     func tableView(_ t: NSTableView, viewFor c: NSTableColumn?, row r: Int) -> NSView? {
-        let s = Section.allCases[r], cell = NSTableCellView(), i = NSImageView(image: NSImage(systemSymbolName: s.symbol, accessibilityDescription: nil)!), l = NSTextField(labelWithString: s.rawValue)
+        let s = Section.allCases[r], cell = NSTableCellView(), i = NSImageView(image: NSImage(systemSymbolName: s.symbol, accessibilityDescription: nil)!), l = NSTextField(labelWithString: tr(s.rawValue))
         cell.imageView = i; cell.textField = l
         let line = row([i, l], spacing: 8); i.widthAnchor.constraint(equalToConstant: 20).isActive = true
         cell.fill(line, NSEdgeInsets(top: 0, left: 2, bottom: 0, right: 4))
@@ -120,7 +120,7 @@ final class MainWindowController: NSWindowController, NSToolbarDelegate, NSTable
     func toolbarDefaultItemIdentifiers(_ t: NSToolbar) -> [NSToolbarItem.Identifier] { [.toggleSidebar, .sidebarTrackingSeparator, .init("back"), .flexibleSpace, .init("scan"), .init("pad"), .init("piano")] }
     func toolbarAllowedItemIdentifiers(_ t: NSToolbar) -> [NSToolbarItem.Identifier] { toolbarDefaultItemIdentifiers(t) }
     func toolbar(_ t: NSToolbar, itemForItemIdentifier id: NSToolbarItem.Identifier, willBeInsertedIntoToolbar f: Bool) -> NSToolbarItem? {
-        guard let d: (String, String, Selector) = ["back": ("返回", "chevron.left", #selector(back)), "scan": ("照片识谱", "camera.viewfinder", #selector(scan)), "pad": ("平板", "ipad.landscape", #selector(pads)), "piano": ("琴", "pianokeys", #selector(connect))][id.rawValue] else { return nil }
+        guard let d: (String, String, Selector) = ["back": (loc("返回"), "chevron.left", #selector(back)), "scan": (loc("照片识谱"), "camera.viewfinder", #selector(scan)), "pad": (loc("平板"), "ipad.landscape", #selector(pads)), "piano": (loc("琴"), "pianokeys", #selector(connect))][id.rawValue] else { return nil }
         let i = BackItem(itemIdentifier: id); i.label = d.0; i.toolTip = d.0; i.image = NSImage(systemSymbolName: d.1, accessibilityDescription: d.0); i.target = self; i.action = d.2; i.isBordered = true
         if id.rawValue == "back" { i.isNavigational = true; i.shown = { [weak self] in self?.piece != nil } }
         if id.rawValue == "piano" { pianoItem = i; refreshPiano() }

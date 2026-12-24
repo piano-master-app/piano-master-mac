@@ -36,7 +36,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     func applicationShouldOpenUntitledFile(_ s: NSApplication) -> Bool { !isTesting }
     /// 关掉窗口后继续留着，平板才能随时连上来。
     func applicationShouldTerminateAfterLastWindowClosed(_ s: NSApplication) -> Bool { false }
-    func applicationWillTerminate(_ n: Notification) { MainActor.assumeIsolated { Engine.shared.stop(); Store.shared.flush() } }
+    func applicationWillTerminate(_ n: Notification) { MainActor.assumeIsolated { Engine.shared.stop(); Store.shared.flush(); if Language.reopens { Language.reopen() } } }
     func applicationSupportsSecureRestorableState(_ app: NSApplication) -> Bool { true }
 
     @MainActor private func applyVolume() { let p = Store.shared.prefs; PianoSynth.shared.volume = Float(p.volume); PianoSynth.shared.clickVolume = Float(p.clickVolume) }
@@ -54,7 +54,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
 
     @objc func showLicenses(_ s: Any?) { MainActor.assumeIsolated { LicensesWindowController.shared.showWindow(s) } }
     @objc func showAbout(_ s: Any?) {
-        let credits = """
+        let credits = loc("""
             自由软件，GPL-3.0 或更新版本，不提供担保。
 
             Uses homr (https://github.com/liebharc/homr), licensed under AGPL-3.0
@@ -65,7 +65,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
             乐谱字体：Bravura（SIL OFL 1.1），Steinberg
 
             全部许可证见“帮助”菜单里的“开源许可”。
-            """
+            """)
         NSApp.orderFrontStandardAboutPanel(options: [.credits: NSAttributedString(string: credits, attributes: [.font: NSFont.systemFont(ofSize: 11), .foregroundColor: NSColor.secondaryLabelColor])])
     }
 }
@@ -77,26 +77,26 @@ enum MainMenu {
         func menu(_ title: String, _ items: [NSMenuItem]) { let i = NSMenuItem(), m = NSMenu(title: title); items.forEach(m.addItem); i.submenu = m; main.addItem(i) }
         func item(_ t: String, _ a: Selector?, _ k: String = "", _ mods: NSEvent.ModifierFlags = .command) -> NSMenuItem { let i = NSMenuItem(title: t, action: a, keyEquivalent: k); i.keyEquivalentModifierMask = mods; return i }
         let line = { NSMenuItem.separator() }
-        let services = item("服务", nil); services.submenu = NSMenu(); NSApp.servicesMenu = services.submenu
-        menu("Piano Master", [item("关于 Piano Master", #selector(AppDelegate.showAbout)), line(), item("设置…", #selector(AppDelegate.showSettings), ","), line(), services, line(), item("隐藏 Piano Master", #selector(NSApplication.hide), "h"),
-                              item("隐藏其他", #selector(NSApplication.hideOtherApplications), "h", [.command, .option]), item("全部显示", #selector(NSApplication.unhideAllApplications)), line(), item("退出 Piano Master", #selector(NSApplication.terminate), "q")])
-        let recent = item("最近打开", nil), recentMenu = NSMenu(title: "最近打开")
-        recentMenu.addItem(item("清除菜单", #selector(NSDocumentController.clearRecentDocuments(_:)))); recent.submenu = recentMenu
-        menu("文件", [item("照片识谱", #selector(NSDocumentController.newDocument(_:)), "n"), item("打开…", #selector(NSDocumentController.openDocument(_:)), "o"), recent, line(),
-                    item("关闭", #selector(NSWindow.performClose), "w"), item("保存…", #selector(NSDocument.save(_:)), "s"), item("导出…", #selector(NSDocument.saveTo(_:)), "e", [.command, .shift]), line(),
-                    item("导入到曲库…", #selector(AppDelegate.importToLibrary), "i", [.command, .shift])])
-        menu("编辑", [item("撤销", Selector(("undo:")), "z"), item("重做", Selector(("redo:")), "z", [.command, .shift]), line(), item("剪切", #selector(NSText.cut), "x"), item("拷贝", #selector(NSText.copy(_:)), "c"),
-                    item("粘贴", #selector(NSText.paste), "v"), item("全选", #selector(NSText.selectAll), "a")])
-        menu("前往", MainWindowController.Section.allCases.enumerated().map { i, s in let m = item(s.rawValue, #selector(AppDelegate.showSection), "\(i + 1)"); m.tag = i; return m } + [line(), item("连接钢琴…", #selector(AppDelegate.showConnect), "k")])
-        menu("照片", [item("添加照片…", #selector(ScoreWindowController.addPhotos), "i"), item("识别当前照片", #selector(ScoreWindowController.recognizePage), "r"), line(),
-                    item("用这张照片另建一份曲谱", #selector(ScoreWindowController.newFromSamePhoto), "n", [.command, .option]), item("移除当前照片", #selector(ScoreWindowController.removePhoto))])
-        menu("曲谱", [item("试听", #selector(ScoreWindowController.playScore), "p", [.command, .option]), item("下一处可疑", #selector(ScoreWindowController.nextIssue), "e"), line(),
-                    item("放大曲谱", #selector(ScoreWindowController.zoomScoreIn), "+"), item("缩小曲谱", #selector(ScoreWindowController.zoomScoreOut), "-")])
-        let window = NSMenuItem(), wm = NSMenu(title: "窗口")
-        wm.addItem(item("最小化", #selector(NSWindow.performMiniaturize), "m")); wm.addItem(item("缩放", #selector(NSWindow.performZoom))); wm.addItem(line()); wm.addItem(item("主窗口", #selector(AppDelegate.showMain), "0")); wm.addItem(item("平板", #selector(AppDelegate.showPads), "9"))
-        wm.addItem(line()); wm.addItem(item("全部移到最前", #selector(NSApplication.arrangeInFront)))
+        let services = item(loc("服务"), nil); services.submenu = NSMenu(); NSApp.servicesMenu = services.submenu
+        menu("Piano Master", [item(loc("关于 Piano Master"), #selector(AppDelegate.showAbout)), line(), item(loc("设置…"), #selector(AppDelegate.showSettings), ","), line(), services, line(), item(loc("隐藏 Piano Master"), #selector(NSApplication.hide), "h"),
+                              item(loc("隐藏其他"), #selector(NSApplication.hideOtherApplications), "h", [.command, .option]), item(loc("全部显示"), #selector(NSApplication.unhideAllApplications)), line(), item(loc("退出 Piano Master"), #selector(NSApplication.terminate), "q")])
+        let recent = item(loc("最近打开"), nil), recentMenu = NSMenu(title: loc("最近打开"))
+        recentMenu.addItem(item(loc("清除菜单"), #selector(NSDocumentController.clearRecentDocuments(_:)))); recent.submenu = recentMenu
+        menu(loc("文件"), [item(loc("照片识谱"), #selector(NSDocumentController.newDocument(_:)), "n"), item(loc("打开…"), #selector(NSDocumentController.openDocument(_:)), "o"), recent, line(),
+                    item(loc("关闭"), #selector(NSWindow.performClose), "w"), item(loc("保存…"), #selector(NSDocument.save(_:)), "s"), item(loc("导出…"), #selector(NSDocument.saveTo(_:)), "e", [.command, .shift]), line(),
+                    item(loc("导入到曲库…"), #selector(AppDelegate.importToLibrary), "i", [.command, .shift])])
+        menu(loc("编辑"), [item(loc("撤销"), Selector(("undo:")), "z"), item(loc("重做"), Selector(("redo:")), "z", [.command, .shift]), line(), item(loc("剪切"), #selector(NSText.cut), "x"), item(loc("拷贝"), #selector(NSText.copy(_:)), "c"),
+                    item(loc("粘贴"), #selector(NSText.paste), "v"), item(loc("全选"), #selector(NSText.selectAll), "a")])
+        menu(loc("前往"), MainWindowController.Section.allCases.enumerated().map { i, s in let m = item(tr(s.rawValue), #selector(AppDelegate.showSection), "\(i + 1)"); m.tag = i; return m } + [line(), item(loc("连接钢琴…"), #selector(AppDelegate.showConnect), "k")])
+        menu(loc("照片"), [item(loc("添加照片…"), #selector(ScoreWindowController.addPhotos), "i"), item(loc("识别当前照片"), #selector(ScoreWindowController.recognizePage), "r"), line(),
+                    item(loc("用这张照片另建一份曲谱"), #selector(ScoreWindowController.newFromSamePhoto), "n", [.command, .option]), item(loc("移除当前照片"), #selector(ScoreWindowController.removePhoto))])
+        menu(loc("曲谱"), [item(loc("试听"), #selector(ScoreWindowController.playScore), "p", [.command, .option]), item(loc("下一处可疑"), #selector(ScoreWindowController.nextIssue), "e"), line(),
+                    item(loc("放大曲谱"), #selector(ScoreWindowController.zoomScoreIn), "+"), item(loc("缩小曲谱"), #selector(ScoreWindowController.zoomScoreOut), "-")])
+        let window = NSMenuItem(), wm = NSMenu(title: loc("窗口"))
+        wm.addItem(item(loc("最小化"), #selector(NSWindow.performMiniaturize), "m")); wm.addItem(item(loc("缩放"), #selector(NSWindow.performZoom))); wm.addItem(line()); wm.addItem(item(loc("主窗口"), #selector(AppDelegate.showMain), "0")); wm.addItem(item(loc("平板"), #selector(AppDelegate.showPads), "9"))
+        wm.addItem(line()); wm.addItem(item(loc("全部移到最前"), #selector(NSApplication.arrangeInFront)))
         window.submenu = wm; main.addItem(window); NSApp.windowsMenu = wm
-        menu("帮助", [item("开源许可", #selector(AppDelegate.showLicenses))]); NSApp.helpMenu = main.items.last?.submenu
+        menu(loc("帮助"), [item(loc("开源许可"), #selector(AppDelegate.showLicenses))]); NSApp.helpMenu = main.items.last?.submenu
         return main
     }
 }

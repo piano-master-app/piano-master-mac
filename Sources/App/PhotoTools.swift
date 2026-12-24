@@ -4,6 +4,7 @@ import PDFKit
 import ScoreKit
 import UniformTypeIdentifiers
 import Vision
+import PracticeKit
 
 /// 照片的读取、摆正和文字识别。都可以在后台线程上跑。
 enum PhotoTools {
@@ -129,7 +130,7 @@ enum PhotoTools {
 
     static func writePNG(_ image: CGImage) throws -> URL {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("pm-\(UUID().uuidString).png")
-        guard let d = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]) else { throw Engine.Failure.failed("照片无法转换") }
+        guard let d = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]) else { throw Engine.Failure.failed(loc("照片无法转换")) }
         try d.write(to: url)
         return url
     }

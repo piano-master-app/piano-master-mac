@@ -20,10 +20,10 @@ final class HandView: NSView, MTKViewDelegate {
         super.init(frame: .zero)
         view.colorPixelFormat = HandRenderer.format; view.depthStencilPixelFormat = .depth32Float; view.sampleCount = HandRenderer.samples; view.clearColor = HandRenderer.background; view.delegate = self
         fill(view); fill(marks)
-        let pick = SegmentsView(HandAngle.allCases, angle, \.rawValue) { [weak self] in self?.angle = $0; Store.shared.prefs.handAngle = $0.rawValue }
+        let pick = SegmentsView(HandAngle.allCases, angle, { tr($0.rawValue) }) { [weak self] in self?.angle = $0; Store.shared.prefs.handAngle = $0.rawValue }
         pick.controlSize = .small; pick.translatesAutoresizingMaskIntoConstraints = false; addSubview(pick)
         NSLayoutConstraint.activate([pick.topAnchor.constraint(equalTo: topAnchor, constant: 8), pick.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -10)])
-        clipsToBounds = true; setAccessibilityElement(true); setAccessibilityLabel("手势演示")
+        clipsToBounds = true; setAccessibilityElement(true); setAccessibilityLabel(loc("手势演示"))
         SelfTestHook.keepDrawing(view)
     }
     required init?(coder: NSCoder) { fatalError() }

@@ -43,7 +43,7 @@ final class PracticeScoreView: NSView, WKScriptMessageHandler, WKNavigationDeleg
         web.callAsyncJavaScript(js, arguments: args, in: nil, in: .page) { r in if case .failure(let e) = r { NSLog("曲谱页面：%@", String(describing: e)) } }
     }
     func webView(_ w: WKWebView, decidePolicyFor a: WKNavigationAction) async -> WKNavigationActionPolicy { a.request.url?.scheme == "pm" ? .allow : .cancel }
-    func webViewWebContentProcessDidTerminate(_ w: WKWebView) { ready = false; fail("曲谱显示被系统中断，请关掉窗口重新打开") }
+    func webViewWebContentProcessDidTerminate(_ w: WKWebView) { ready = false; fail(loc("曲谱显示被系统中断，请关掉窗口重新打开")) }
     private func fail(_ s: String) { cover.isHidden = false; spinner.isHidden = true; message.stringValue = s }
 
     func userContentController(_ c: WKUserContentController, didReceive m: WKScriptMessage) {
@@ -52,7 +52,7 @@ final class PracticeScoreView: NSView, WKScriptMessageHandler, WKNavigationDeleg
         case "ready": ready = true; let all = waiting; waiting = []; for (js, a) in all { call(js, a) }
         case "loaded": cover.isHidden = true; onReady()
         case "measure": if let i = b["value"] as? Int { onMeasure(i) }
-        case "error": fail(b["value"] as? String ?? "曲谱排版失败")
+        case "error": fail(b["value"] as? String ?? loc("曲谱排版失败"))
         default: break
         }
     }

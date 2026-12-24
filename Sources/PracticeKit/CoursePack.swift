@@ -10,6 +10,10 @@ public struct CourseInfo {
     /// 曲谱来源和授权。
     public var credits = "", generator = ""
     public var units: [CourseUnit] = [], scores: [String: CourseScore] = [:]
+    /// 原文是什么语言，如 zh。
+    public var language = ""
+    /// 译文：语言 → 原文 → 译文。显示时按原文查，见 Lang。
+    public var translations: [String: [String: String]] = [:]
     var format = 1
     public init(id: String, title: String) { self.id = id; self.title = title }
 
@@ -22,12 +26,25 @@ public struct CourseInfo {
             CourseUnit(title: try u.need("title", or: ""), lessons: try (u.need("lessons", or: []) as [JSONObject]).map { CourseLesson(id: try $0.need("id"), title: try $0.need("title"), goal: try $0.need("goal", or: ""), steps: try $0.need("steps", or: [])) })
         }
         scores = try (o.need("scores", or: [:]) as [String: JSONObject]).mapValues { CourseScore(file: try $0.need("file"), title: try $0.need("title", or: ""), composer: try $0.need("composer", or: ""), part: try $0.need("part", or: 0)) }
+        language = try o.need("language", or: ""); translations = try o.need("translations", or: [:])
+    }
+
+    /// 会显示出来的全部文字。
+    public func texts() -> Set<String> {
+        var all: Set = [title, author, about, credits]
+        for c in scores.values { all.insert(c.title); all.insert(c.composer) }
+        func walk(_ v: Any) { switch v { case let s as String: all.insert(s); case let a as [Any]: a.forEach(walk); case let o as JSONObject: o.values.forEach(walk); default: break } }
+        for u in units { all.insert(u.title); for l in u.lessons { all.insert(l.title); all.insert(l.goal); l.steps.forEach(walk) } }
+        return all
     }
 
     var json: JSONObject {
-        ["format": format, "id": id, "title": title, "author": author, "about": about, "credits": credits, "generator": generator,
+        var o: JSONObject = ["format": format, "id": id, "title": title, "author": author, "about": about, "credits": credits, "generator": generator,
          "units": units.map { u in ["title": u.title, "lessons": u.lessons.map { ["id": $0.id, "title": $0.title, "goal": $0.goal, "steps": $0.steps] as JSONObject }] as JSONObject },
          "scores": scores.mapValues { ["file": $0.file, "title": $0.title, "composer": $0.composer, "part": $0.part] as JSONObject }]
+        if !language.isEmpty { o["language"] = language }
+        if !translations.isEmpty { o["translations"] = translations }
+        return o
     }
 }
 
@@ -112,11 +129,13 @@ public final class CoursePack: @unchecked Sendable {
     }
     public func next(after lesson: String) -> Lesson? { lessons[safe: (lessons.firstIndex { $0.id == lesson } ?? -1) + 1] }
 
-    /// 要写进 zip 的各项，第一项是 mimetype。没有用到的曲谱不写。
+    /// 要写进 zip 的各项，第一项是 mimetype。没有用到的曲谱、原文已经改掉的译文不写。
     public func contents() throws -> [(name: String, data: Data)] {
         var i = info
         let used = Set(info.lessons.flatMap { $0.steps.compactMap { $0.text("score") } })
         i.scores = i.scores.filter { used.contains($0.key) }
+        let texts = i.texts()
+        i.translations = i.translations.mapValues { $0.filter { texts.contains($0.key) } }.filter { !$0.value.isEmpty }
         let json = try JSONSerialization.data(withJSONObject: i.json, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes])
         var out: [(name: String, data: Data)] = [("mimetype", Data(Self.mime.utf8)), (Self.course, json)]
         for f in Set(i.scores.values.map(\.file)).sorted() {

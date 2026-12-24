@@ -21,9 +21,9 @@ extension Score {
                 let first = measures.first.map { ($0.actual.values.max() ?? 0) < $0.expected - 0.01 } ?? false
                 if i == 0, actual < m.expected, Set(m.actual.values.map { ($0 * 96).rounded() }).count == 1, measures.count > 1 { continue }
                 if i == measures.count - 1, first, abs(actual + (measures[0].actual[staff] ?? 0) - m.expected) < 0.01 { continue }
-                let hand = staff == 1 ? "右手" : "左手", diff = actual - m.expected
+                let hand = staff == 1 ? "右手" : "左手", diff = actual - m.expected, beats = Self.beatsText(abs(diff) * Double(m.beatType) / 4)
                 out.append(Issue(kind: .length, measure: i, note: notes.first { $0.measure == i && $0.staff == staff }?.id,
-                                 text: "第 \(m.number) 小节\(hand)\(diff > 0 ? "多" : "少")了 \(Self.beatsText(abs(diff) * Double(m.beatType) / 4)) 拍"))
+                                 text: diff > 0 ? "第 \(m.number) 小节\(hand)多了 \(beats) 拍" : "第 \(m.number) 小节\(hand)少了 \(beats) 拍"))
             }
         }
         for d in doubts {
@@ -56,7 +56,7 @@ extension Score {
         for (d, name) in [(1.0, ""), (2.0, "/2"), (3.0, "/3"), (4.0, "/4"), (8.0, "/8")] where abs(v * d - (v * d).rounded()) < 0.01 {
             let n = Int((v * d).rounded()), whole = n / Int(d), rest = n % Int(d)
             if d == 1 { return "\(n)" }
-            return (whole > 0 ? "\(whole) 又 " : "") + "\(rest)\(name)"
+            return whole > 0 ? "\(whole) 又 \(rest)\(name)" : "\(rest)\(name)"
         }
         return String(format: "%.2f", v)
     }

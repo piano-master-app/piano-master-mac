@@ -1,6 +1,7 @@
 import AppKit
 import PDFKit
 import ScoreKit
+import PracticeKit
 
 /// 左边一栏：多张照片时的缩略图条、照片画布、底部操作。
 final class PhotoPane: NSView {
@@ -14,15 +15,15 @@ final class PhotoPane: NSView {
 
     init(_ doc: ScoreDocument) {
         self.doc = doc
-        auto = ActionButton("找纸边", symbol: "viewfinder", tip: "自动找出纸张的四个角") { [weak doc] in
+        auto = ActionButton(loc("找纸边"), symbol: "viewfinder", tip: loc("自动找出纸张的四个角")) { [weak doc] in
             guard let doc, let image = doc.images[doc.package.pages[doc.page].file] else { return }
             doc.setQuad(PhotoTools.findPaper(image), done: true)
         }
-        turn = ActionButton("旋转", symbol: "rotate.right", tip: "顺时针转 90 度") { [weak doc] in doc?.turnPage() }
-        primary = ActionButton("识别这一页") { [weak doc] in doc?.recognize() }
-        all = ActionButton("识别全部") { [weak doc] in doc?.recognize(all: true) }
-        cancel = ActionButton("取消") { [weak doc] in if doc?.working != nil { doc?.cancelRecognition() } else { doc?.cancelReframe() } }
-        again = ActionButton("重新框选", symbol: "crop", tip: "调整范围后重新识别这一页") { [weak doc] in doc?.reframe() }
+        turn = ActionButton(loc("旋转"), symbol: "rotate.right", tip: loc("顺时针转 90 度")) { [weak doc] in doc?.turnPage() }
+        primary = ActionButton(loc("识别这一页")) { [weak doc] in doc?.recognize() }
+        all = ActionButton(loc("识别全部")) { [weak doc] in doc?.recognize(all: true) }
+        cancel = ActionButton(loc("取消")) { [weak doc] in if doc?.working != nil { doc?.cancelRecognition() } else { doc?.cancelReframe() } }
+        again = ActionButton(loc("重新框选"), symbol: "crop", tip: loc("调整范围后重新识别这一页")) { [weak doc] in doc?.reframe() }
         super.init(frame: .zero)
 
         strip.orientation = .horizontal; strip.spacing = 8; strip.edgeInsets = NSEdgeInsets(top: 6, left: 10, bottom: 6, right: 10)
@@ -38,8 +39,8 @@ final class PhotoPane: NSView {
         let icon = NSImageView(image: NSImage(systemSymbolName: "photo.badge.plus", accessibilityDescription: nil)!)
         icon.symbolConfiguration = .init(pointSize: 44, weight: .light); icon.contentTintColor = .secondaryLabelColor
         empty.orientation = .vertical; empty.spacing = 12
-        for v in [icon, label("把曲谱照片拖到这里", .title2, bold: true), label("支持 JPG、PNG、HEIC 和 PDF，可以一次放多页；也可以直接粘贴", .callout, .secondaryLabelColor),
-                  ActionButton("选择照片…") { [weak self] in self?.choose() }] as [NSView] { empty.addArrangedSubview(v) }
+        for v in [icon, label(loc("把曲谱照片拖到这里"), .title2, bold: true), label(loc("支持 JPG、PNG、HEIC 和 PDF，可以一次放多页；也可以直接粘贴"), .callout, .secondaryLabelColor),
+                  ActionButton(loc("选择照片…")) { [weak self] in self?.choose() }] as [NSView] { empty.addArrangedSubview(v) }
 
         for v in [stripScroll, canvas, bar, empty] as [NSView] { v.translatesAutoresizingMaskIntoConstraints = false; addSubview(v) }
         stripHeight = stripScroll.heightAnchor.constraint(equalToConstant: 0)
@@ -60,7 +61,7 @@ final class PhotoPane: NSView {
 
     func choose() {
         let p = NSOpenPanel()
-        p.allowedContentTypes = PhotoTools.types; p.allowsMultipleSelection = true; p.prompt = "添加"
+        p.allowedContentTypes = PhotoTools.types; p.allowsMultipleSelection = true; p.prompt = loc("添加")
         guard let window else { return }
         p.beginSheetModal(for: window) { [weak self] r in if r == .OK { self?.add(p.urls) } }
     }
@@ -70,9 +71,9 @@ final class PhotoPane: NSView {
         Task { [doc] in
             let photos = await Task.detached(priority: .userInitiated) { sorted.flatMap(PhotoTools.load) }.value
             if !photos.isEmpty { doc.add(photos) }
-            var notes = sorted.filter { u in !photos.contains { $0.name == u.lastPathComponent } }.map { "“\($0.lastPathComponent)”打不开，可能已损坏或加了密码。" }
-            notes += sorted.filter { $0.pathExtension.lowercased() == "pdf" && PDFDocument(url: $0).map { $0.pageCount > PhotoTools.maxPages } == true }.map { "“\($0.lastPathComponent)”太长，只放入了前 \(PhotoTools.maxPages) 页。" }
-            if !notes.isEmpty, let window { let a = NSAlert(); a.messageText = photos.isEmpty ? "没能放入照片" : "有的内容没有放入"; a.informativeText = notes.joined(separator: "\n"); a.beginSheetModal(for: window, completionHandler: nil) }
+            var notes = sorted.filter { u in !photos.contains { $0.name == u.lastPathComponent } }.map { loc("“\($0.lastPathComponent)”打不开，可能已损坏或加了密码。") }
+            notes += sorted.filter { $0.pathExtension.lowercased() == "pdf" && PDFDocument(url: $0).map { $0.pageCount > PhotoTools.maxPages } == true }.map { loc("“\($0.lastPathComponent)”太长，只放入了前 \(PhotoTools.maxPages) 页。") }
+            if !notes.isEmpty, let window { let a = NSAlert(); a.messageText = photos.isEmpty ? loc("没能放入照片") : loc("有的内容没有放入"); a.informativeText = notes.joined(separator: "\n"); a.beginSheetModal(for: window, completionHandler: nil) }
         }
     }
 
@@ -80,12 +81,12 @@ final class PhotoPane: NSView {
         let b = NSPasteboard.general
         if let urls = b.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true, .urlReadingContentsConformToTypes: PhotoTools.types.map(\.identifier)]) as? [URL], !urls.isEmpty { add(urls); return true }
         for t in [NSPasteboard.PasteboardType.png, .tiff, .init("public.jpeg"), .init("public.heic")] {
-            if let d = b.data(forType: t), let p = PhotoTools.load(d, name: "粘贴的图片") { doc.add([p]); return true }
+            if let d = b.data(forType: t), let p = PhotoTools.load(d, name: loc("粘贴的图片")) { doc.add([p]); return true }
         }
         return false
     }
 
-    static let stages = ["prepare": "正在拉正照片…", "clean": "正在去掉背面透字…", "staffs": "正在找五线谱…", "notes": "正在读音符…", "details": "正在读指法…", "marks": "正在读指法和记号…", "done": "整理结果…"]
+    static let stages = ["prepare": loc("正在拉正照片…"), "clean": loc("正在去掉背面透字…"), "staffs": loc("正在找五线谱…"), "notes": loc("正在读音符…"), "details": loc("正在读指法…"), "marks": loc("正在读指法和记号…"), "done": loc("整理结果…")]
 
     func refresh() {
         let pages = doc.package.pages
@@ -121,14 +122,14 @@ final class PhotoPane: NSView {
         for b in [auto, turn] { b.isHidden = !framing || busy }
         again.isHidden = framing || busy
         primary.isHidden = !framing || busy
-        all.isHidden = !framing || busy || left < 2; all.title = "识别全部 \(left) 页"
+        all.isHidden = !framing || busy || left < 2; all.title = loc("识别全部 \(left) 页")
         cancel.isHidden = !(busy || (framing && info?.recognized == true))
         if let w = doc.working {
-            message.stringValue = (doc.package.pages.count > 1 ? "第 \(w.page + 1) 页 · " : "") + (Self.stages[w.stage] ?? "正在准备…")
+            message.stringValue = (doc.package.pages.count > 1 ? loc("第 \(w.page + 1) 页 · ") : "") + (Self.stages[w.stage] ?? loc("正在准备…"))
         } else if framing {
-            message.stringValue = info?.recognized == true ? "重新识别会替换这一页，手工改动会丢失" : "拖动四个角，框住要识别的这一首"
+            message.stringValue = info?.recognized == true ? loc("重新识别会替换这一页，手工改动会丢失") : loc("拖动四个角，框住要识别的这一首")
         } else {
-            message.stringValue = "点音符可以对照；双击放大"
+            message.stringValue = loc("点音符可以对照；双击放大")
         }
     }
 
@@ -148,8 +149,8 @@ final class PhotoPane: NSView {
         b.heightAnchor.constraint(equalToConstant: 68).isActive = true
         b.wantsLayer = true; b.layer?.cornerRadius = 5
         b.layer?.borderWidth = i == doc.page ? 3 : 0; b.layer?.borderColor = NSColor.controlAccentColor.cgColor
-        b.setAccessibilityLabel("第 \(i + 1) 页" + (page.recognized ? "，已识别" : "，未识别"))
-        b.toolTip = page.recognized ? "第 \(i + 1) 页" : "第 \(i + 1) 页（未识别）"
+        b.setAccessibilityLabel(loc("第 \(i + 1) 页") + (page.recognized ? loc("，已识别") : loc("，未识别")))
+        b.toolTip = page.recognized ? loc("第 \(i + 1) 页") : loc("第 \(i + 1) 页（未识别）")
         b.alphaValue = page.recognized || i == doc.page ? 1 : 0.6
         return b
     }
