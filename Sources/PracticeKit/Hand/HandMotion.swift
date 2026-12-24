@@ -34,6 +34,8 @@ private let reachMax: [Double] = [-103, -75, -46, -18, 1]
 private let fingerY: [Double] = [13.2, 18.6, 19.3, 18.4, 16.5]
 private let fingerZ: [Double] = [-110, -158, -171, -161, -133]
 private let webFractions: [Double] = [0, 0.36, 0.59, 0.82, 1.0]
+/// 弹白键时，闲着的手指最深悬到哪里：刚好在黑键前面。
+private let hoverZ: [Double] = [0, -45, -49, -45, -34]
 
 final class Strike {
     let note: HandNote, dark: Bool
@@ -84,7 +86,7 @@ func prepare(_ notes: [HandNote], _ data: HandShape) -> [Strike] {
     return out
 }
 
-struct Guide { var position = V3(), pitch = 0.0, yaw = 0.0, roll = 0.0, leap = 0.0, idle = 0.0, wide = 0.0 }
+struct Guide { var position = V3(), pitch = 0.0, yaw = 0.0, roll = 0.0, leap = 0.0, idle = 0.0, wide = 0.0, deep = 0.0 }
 
 private func rotation(_ w: Guide) -> Q {
     Q(angle: w.yaw, axis: V3(0, 1, 0)) * Q(angle: w.pitch, axis: V3(1, 0, 0)) * Q(angle: w.roll, axis: V3(0, 0, 1))
@@ -192,11 +194,16 @@ final class Part {
         return cs
     }
 
+    /// 手转向时绕着指尖转：手腕要往旁边让这么多，手指才仍对着各自的键。
+    private func swing(_ x: Double) -> Double { 150 * sin(limit((184 - x) * 0.00055, -0.24, 0.25)) }
+
     /// 让每组音的目标手位等于实际够得到的手位。
     func calibrate(_ sample: (Double) -> V3) {
         let targets = clusters.map { c -> (Double, Double, Double) in
             let base = phrase(c.time).guide.position, landed = sample(c.time)
-            return (landed.x, landed.z, limit(landed.y - base.y, -12, 12))
+            var x = landed.x
+            for _ in 0..<3 { x = landed.x - swing(x) }
+            return (x, landed.z, limit(landed.y - base.y, -12, 12))
         }
         for k in clusters.indices { (clusters[k].x, clusters[k].z, clusters[k].yOffset) = targets[k] }
     }
@@ -288,8 +295,8 @@ final class Part {
         y += 2.6 * raise - 2.6 * accent
         y += floatArc * 4.5 + leap - 5 * c.across
         z += floatArc * 3.5
-        var g = Guide(position: V3(x, y, z))
-        g.idle = 1 - smoother(w / 0.55); g.leap = leap; g.wide = wide
+        var g = Guide(position: V3(x + swing(x), y, z))
+        g.idle = 1 - smoother(w / 0.55); g.leap = leap; g.wide = wide; g.deep = c.depth
         g.roll = (c.roll - 0.238 * ext - 0.105 * c.thumb * (1 - c.across)) * (1 - 0.35 * wide)
         g.pitch = 0.016 + 0.034 * raise - 0.021 * accent
         g.pitch += 0.05 * c.across + 0.099 * c.thumb + 0.072 * ext * c.inside
@@ -419,10 +426,10 @@ public final class HandPerformer {
         }
         for k in 0..<passes {
             for step in 1..<4 {
-                let i = k % 2 == 0 ? step : 4 - step, base = i == 3 ? mix(16.0, 19.2, wide) : mix(17.2, 22.0, wide)
-                push(i, i + 1, max(i == 3 ? 14.2 : 15.6, base - limit(abs(tips[i].pos.z - tips[i + 1].pos.z) - 5, 0, 10) * 0.35))
+                let i = k % 2 == 0 ? step : 4 - step, base = i == 3 ? mix(19.0, 21.0, wide) : mix(19.5, 22.0, wide)
+                push(i, i + 1, max(i == 3 ? 16.0 : 17.0, base - limit(abs(tips[i].pos.z - tips[i + 1].pos.z) - 5, 0, 10) * 0.35))
             }
-            for i in 1..<4 { for j in stride(from: i + 2, through: 4, by: 1) { push(i, j, Double(j - i) * 14.2) } }
+            for i in 1..<4 { for j in stride(from: i + 2, through: 4, by: 1) { push(i, j, Double(j - i) * 16) } }
         }
     }
 
@@ -431,7 +438,7 @@ public final class HandPerformer {
         for _ in 0..<3 {
             var pulls = [0.0, 0, 0, 0, 0]
             for i in 1..<4 {
-                let excess = tips[i + 1].pos.x - tips[i].pos.x - (i == 3 ? mix(20, 32, wide) : mix(22, 40, wide))
+                let excess = tips[i + 1].pos.x - tips[i].pos.x - (i == 3 ? mix(23.5, 32, wide) : mix(24, 40, wide))
                 if excess <= 0 { continue }
                 let fa = tips[i].fixed ? 0 : pow(1 - tips[i].pin, 1.35), fb = tips[i + 1].fixed ? 0 : pow(1 - tips[i + 1].pin, 1.35)
                 if fa + fb < 1e-4 { continue }
@@ -607,7 +614,7 @@ public final class HandPerformer {
             for m in max(0, j - 4)...min(3, j) { w += spline[m] * binomial[j - m] / 96 }
             let f = i + j - 3, p: Guide
             if let c = knots[k][f] { p = c } else { p = steer(parts[k], Double(f) / 40); if knots[k].count >= 256 { knots[k].removeAll() }; knots[k][f] = p }
-            out.position += p.position * w; out.pitch += p.pitch * w; out.yaw += p.yaw * w; out.roll += p.roll * w; out.leap += p.leap * w; out.idle += p.idle * w; out.wide += p.wide * w
+            out.position += p.position * w; out.pitch += p.pitch * w; out.yaw += p.yaw * w; out.roll += p.roll * w; out.leap += p.leap * w; out.idle += p.idle * w; out.wide += p.wide * w; out.deep += p.deep * w
         }
         return out
     }
@@ -677,14 +684,14 @@ public final class HandPerformer {
         for i in 0..<5 where !tips[i].touch {
             tips[i].pos += shift * (1 - tips[i].pin)
             var targetX = baseX[i]
-            if i >= 1 && i <= 3 {
+            if i >= 1 {
                 let li = stride(from: i - 1, through: 0, by: -1).first { anchored[$0] || ($0 == 0 && hasLeft) } ?? -1
-                let ri = stride(from: i + 1, through: 4, by: 1).first { anchored[$0] || ($0 == 4 && hasRight) } ?? -1
+                let ri = i == 4 ? -1 : stride(from: i + 1, through: 4, by: 1).first { anchored[$0] || ($0 == 4 && hasRight) } ?? -1
                 var slot = baseX[i]
                 if li >= 0, ri >= 0, anchorX[ri] - anchorX[li] > Double(ri - li) * 18, anchorX[ri] - anchorX[li] <= 172 {
                     slot = mix(anchorX[li], anchorX[ri], (webFractions[i] - webFractions[li]) / (webFractions[ri] - webFractions[li]))
-                } else if li >= 1 { slot = max(baseX[i], anchorX[li] + Double(i - li) * mix(18, 21.5, spread)) }
-                else if ri >= 0 && ri <= 3 { slot = min(baseX[i], anchorX[ri] - Double(ri - i) * mix(18, 21.5, spread)) }
+                } else if li >= 1 { slot = max(baseX[i], anchorX[li] + Double(i - li) * mix(22, 23.5, spread)) }
+                else if ri >= 0 && ri <= 3 { slot = min(baseX[i], anchorX[ri] - Double(ri - i) * mix(22, 23.5, spread)) }
                 let half = digits[i].reach * 0.55
                 targetX = mix(baseX[i], limit(limit(slot, baseX[i] - 25, baseX[i] + 27), starts[i].x - half, starts[i].x + half), 0.78)
             }
@@ -702,7 +709,12 @@ public final class HandPerformer {
             let x = tips[i].pos.x - start.x, spanY = max(0.04 * l * l, l * l * 0.92 - x * x).squareRoot()
             if abs(tips[i].pos.y - start.y) > spanY { tips[i].pos.y = start.y - min(start.y - tips[i].pos.y, spanY) }
             let y = tips[i].pos.y - start.y, forward = max(l * l - x * x - y * y, 0.015 * l * l).squareRoot()
-            tips[i].pos.z = mix(tips[i].pos.z, start.z - forward, ease(1 - pin))
+            // 弹白键时闲着的手指弯起来，悬在白键上方，不伸到黑键中间去
+            let rest = i == 0 ? start.z - forward : max(start.z - forward, mix(hoverZ[i], start.z - forward, wrist.deep))
+            tips[i].pos.z = mix(tips[i].pos.z, rest, ease(1 - pin))
+            // 弯起来的手指落低一些，贴近键面，不悬在半空
+            let curl = ease((rest - (start.z - forward)) / 14) * ease(1 - pin)
+            tips[i].pos.y = mix(tips[i].pos.y, min(tips[i].pos.y, digits[i].radius + 4.5), curl)
             let clear = 23.85 + 0.52 * wrist.leap
             if tips[i].pos.z < -48 { tips[i].pos.y = max(tips[i].pos.y, mix(tips[i].pos.y, clear, ease((-tips[i].pos.z - 48) / 10) * ease((1 - pin) * 5))) }
         }
